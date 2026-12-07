@@ -1,4 +1,4 @@
-ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	1.986s
+ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	2.414s
 --- PASS: TestListReturnsEveryRoutine (0.00s)
 --- PASS: TestRunReturnsAtOnceAndStatusFollowsTheRoutine (0.00s)
 --- PASS: TestRunUsesSpeedAndMarginFromTheCommandAndDefaultsOtherwise (0.00s)
@@ -17,6 +17,13 @@ ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	1.986s
 --- PASS: TestRangeOfMotionMarksJointsLimitedBySweepDeg (0.00s)
 --- PASS: TestARoutineThatWouldPutTheTorsoOnTheFloorIsRefusedBeforeItMoves (0.00s)
 --- PASS: TestTheFloorCheckCanBeTurnedOffAndIsSkippedWithoutKinematics (0.00s)
+--- PASS: TestWithoutTorsoKinematicsOnlyPlansInsideTheMeasuredSafeRangeRun (0.00s)
+--- PASS: TestTheFloorCheckLooksAtTheHeadAndComparesWithTheLimit (0.00s)
+--- PASS: TestTheFloorCheckLooksAlongAStepNotOnlyAtItsEnd (0.00s)
+--- PASS: TestStopReportsEachComponentThatDidNotStop (0.20s)
+--- PASS: TestStopReturnsWithin100msWhileARunIsStillReadingTheMachine (0.07s)
+--- PASS: TestRangeOfMotionMarksShortRowsAndEndsDoneWithWarnings (0.01s)
+--- PASS: TestAPanicInARoutineEndsItWithStateError (0.01s)
 --- PASS: TestResolveLimitsPrefersKinematics (0.00s)
 --- PASS: TestResolveLimitsFallsBackToListingWhenKinematicsFail (0.00s)
 --- PASS: TestResolveLimitsFallsBackWhenKinematicsHaveAnotherJointCount (0.00s)
@@ -46,6 +53,7 @@ ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	1.986s
 --- PASS: TestARoutineNamesTheRoleItCannotDoWithout (0.00s)
 --- PASS: TestFullDemoIsEveryRoutineInOrderAndSkipsWhatItCannotDo (0.00s)
 --- PASS: TestUnknownRoutineAndBadMargin (0.00s)
+--- PASS: TestSweepWindowsAreCutToTheJointLimitsAndMargin (0.00s)
 --- PASS: TestExecuteSendsAJointMoveAsOneCallWithWaypointsSpacedForTheAskedSpeed (0.00s)
 --- PASS: TestExecuteSpeedScalesTheWaypointSpacing (0.00s)
 --- PASS: TestExecuteSendsOneWaypointWhenAlreadyAtTheTarget (0.00s)
@@ -58,8 +66,11 @@ ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	1.986s
 --- PASS: TestExecuteAcceptsALimbThatSettledWithinToleranceWhileTheArmStillWaits (0.00s)
 --- PASS: TestExecuteKeepsWaitingWhileALimbIsOutsideToleranceOrStillMoving (0.10s)
 --- PASS: TestExecuteAcceptsAnArmErrorOnlyWhenTheLimbIsWithinTolerance (0.00s)
+--- PASS: TestExecuteDoesNotAcceptALimbStillMovingInsideTheTolerance (0.15s)
+--- PASS: TestANoteNamesARealJointWhenTheLimbIsExactlyOnTarget (0.00s)
+--- PASS: TestExecuteRecordsWhereAProbedJointStarted (0.00s)
 --- PASS: TestAnEmptyConfigNamesTheFragmentsComponentsAsOptionalDependencies (0.00s)
 --- PASS: TestConfigRenamesAndTurnsOffRolesAndSetsEverythingElse (0.00s)
 --- PASS: TestValidateRejectsWhatCannotWork (0.00s)
 --- PASS: TestTheServiceBuildsWithTheComponentsThatExistAndAnswersDoCommands (0.00s)
-ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	0.773s
+ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	1.211s

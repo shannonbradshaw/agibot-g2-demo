@@ -1,0 +1,253 @@
+[
+ {
+  "what": "run",
+  "command": {
+   "command": "run",
+   "routine": "wave"
+  },
+  "sent_utc": "2026-12-07T17:34:08.170+00:00",
+  "answered_utc": "2026-12-07T17:34:08.619+00:00",
+  "seconds": 0.449,
+  "reply": {
+   "routine": "wave",
+   "skipped": [],
+   "speed": 0.5,
+   "margin": 0.05,
+   "run_id": "20261207T173408-2",
+   "floor_check": "passed",
+   "steps": 9.0
+  }
+ },
+ {
+  "what": "status before stop",
+  "command": {
+   "command": "status"
+  },
+  "sent_utc": "2026-12-07T17:34:13.621+00:00",
+  "answered_utc": "2026-12-07T17:34:13.660+00:00",
+  "seconds": 0.039,
+  "reply": {
+   "warnings": [],
+   "speed": 0.5,
+   "steps": 9.0,
+   "elapsed_s": 5.041870032,
+   "floor_check": "passed",
+   "state": "running",
+   "skipped": [],
+   "margin": 0.05,
+   "limits_source": {
+    "right_arm": "kinematics",
+    "torso": "kinematics",
+    "left_arm": "kinematics",
+    "head": "kinematics"
+   },
+   "run_id": "20261207T173408-2",
+   "step_name": "raise the right arm",
+   "routine": "wave",
+   "step": 2.0,
+   "notes": [],
+   "report": [],
+   "last_error": "",
+   "progress": 0.1111111111111111
+  }
+ },
+ {
+  "what": "joints before stop",
+  "read_utc": "2026-12-07T17:34:13.660+00:00",
+  "joints_deg": {
+   "left-arm": [
+    -0.07,
+    -0.01,
+    -0.08,
+    0.0,
+    -0.04,
+    -0.0,
+    -0.03
+   ],
+   "right-arm": [
+    -0.32,
+    -0.0,
+    34.34,
+    -34.55,
+    0.11,
+    -0.02,
+    -0.02
+   ],
+   "torso": [
+    -0.08,
+    0.02,
+    -0.01,
+    -0.01,
+    0.0
+   ],
+   "head": [
+    -0.0,
+    0.01,
+    -0.01
+   ]
+  }
+ },
+ {
+  "what": "stop",
+  "command": {
+   "command": "stop"
+  },
+  "sent_utc": "2026-12-07T17:34:14.042+00:00",
+  "answered_utc": "2026-12-07T17:34:14.255+00:00",
+  "seconds": 0.213,
+  "reply": {
+   "stopped": true,
+   "failed": [],
+   "components": [
+    "base",
+    "head",
+    "left-arm",
+    "left-gripper",
+    "right-arm",
+    "right-gripper",
+    "torso"
+   ]
+  }
+ },
+ {
+  "what": "status after stop",
+  "command": {
+   "command": "status"
+  },
+  "sent_utc": "2026-12-07T17:34:14.255+00:00",
+  "answered_utc": "2026-12-07T17:34:14.291+00:00",
+  "seconds": 0.036,
+  "reply": {
+   "warnings": [],
+   "speed": 0.5,
+   "steps": 9.0,
+   "elapsed_s": 5.461834058,
+   "floor_check": "passed",
+   "state": "stopped",
+   "skipped": [],
+   "margin": 0.05,
+   "run_id": "20261207T173408-2",
+   "limits_source": {
+    "right_arm": "kinematics",
+    "torso": "kinematics",
+    "left_arm": "kinematics",
+    "head": "kinematics"
+   },
+   "step_name": "raise the right arm",
+   "routine": "wave",
+   "step": 2.0,
+   "report": [],
+   "last_error": "",
+   "notes": [],
+   "progress": 0.1111111111111111
+  }
+ },
+ {
+  "what": "joints after stop",
+  "read_utc": "2026-12-07T17:34:14.291+00:00",
+  "joints_deg": {
+   "left-arm": [
+    -0.07,
+    -0.05,
+    -0.08,
+    0.0,
+    -0.06,
+    -0.0,
+    -0.04
+   ],
+   "right-arm": [
+    -0.66,
+    -0.0,
+    37.19,
+    -37.51,
+    0.19,
+    -0.05,
+    -0.07
+   ],
+   "torso": [
+    -0.12,
+    0.02,
+    -0.01,
+    -0.01,
+    -0.0
+   ],
+   "head": [
+    0.0,
+    0.01,
+    -0.0
+   ]
+  }
+ },
+ {
+  "what": "joints after stop",
+  "read_utc": "2026-12-07T17:34:16.689+00:00",
+  "joints_deg": {
+   "left-arm": [
+    -0.07,
+    0.0,
+    -0.08,
+    -0.0,
+    -0.05,
+    0.0,
+    -0.03
+   ],
+   "right-arm": [
+    -0.61,
+    0.0,
+    37.19,
+    -37.5,
+    0.19,
+    -0.05,
+    -0.07
+   ],
+   "torso": [
+    -0.09,
+    0.02,
+    -0.01,
+    -0.01,
+    -0.0
+   ],
+   "head": [
+    0.0,
+    0.01,
+    -0.01
+   ]
+  }
+ },
+ {
+  "what": "joints after stop",
+  "read_utc": "2026-12-07T17:34:19.080+00:00",
+  "joints_deg": {
+   "left-arm": [
+    -0.07,
+    0.0,
+    -0.08,
+    -0.0,
+    -0.05,
+    0.0,
+    -0.03
+   ],
+   "right-arm": [
+    -0.62,
+    0.0,
+    37.19,
+    -37.5,
+    0.19,
+    -0.05,
+    -0.07
+   ],
+   "torso": [
+    -0.09,
+    0.02,
+    -0.01,
+    -0.01,
+    -0.0
+   ],
+   "head": [
+    0.0,
+    0.01,
+    -0.01
+   ]
+  }
+ }
+]
