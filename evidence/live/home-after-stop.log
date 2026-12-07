@@ -1,0 +1,3 @@
+reply in 0.531 s: {"margin": 0.05, "routine": "home", "speed": 0.5, "skipped": [], "run_id": "20261207T165251-9", "steps": 1.0}
+  [   0.7s] step 1/1 home
+final: done error:  wall 3.9 s, stills 3

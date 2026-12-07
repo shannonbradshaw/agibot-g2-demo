@@ -1,0 +1,7 @@
+reply in 0.413 s: {"skipped": [], "routine": "reach", "steps": 5.0, "speed": 0.5, "run_id": "20261207T165134-6", "margin": 0.05}
+  [   0.5s] step 1/5 home
+  [   2.0s] step 2/5 both arms reach forward
+  [   9.9s] step 3/5 grippers close
+  [  11.2s] step 4/5 grippers open
+  [  12.4s] step 5/5 home
+final: done error:  wall 21.0 s, stills 10

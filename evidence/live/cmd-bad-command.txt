@@ -1,0 +1,2 @@
+The service refused the command. The client received:
+(<Status.UNKNOWN: 2>, 'no command named "dance"; the commands are list, run, status, stop, home, limits', None)

@@ -157,7 +157,7 @@ Joint limits come from the robot model, in this order for each limb:
 
 `speed` scales three maximums: `max_joint_deg_s` for joints, `max_base_mm_s` and `max_base_deg_s` for the base.
 
-A joint move is one `MoveThroughJointPositions` call per limb: a straight line in joint space, cut into waypoints `speed x max_joint_deg_s / waypoint_hz` degrees apart, with the same speed in the call's velocity option. With the defaults that is 2 degrees per waypoint at speed 1, the largest step the isaac-sim arm takes per waypoint. How fast that is in degrees per second depends on how fast the arm applies waypoints. On the hosted sandbox on 2026-12-07 the simulator ran about 11 frames a second and the joints moved about 20 degrees per second at speed 1 (see `evidence/live/README.md`). Limbs that move in the same step get the same number of waypoints and arrive together.
+A joint move is one `MoveThroughJointPositions` call per limb: a straight line in joint space, cut into waypoints `speed x max_joint_deg_s / waypoint_hz` degrees apart, with the same speed in the call's velocity option. With the defaults that is 2 degrees per waypoint at speed 1, the largest step the isaac-sim arm takes per waypoint. How fast that is in degrees per second depends on how fast the arm applies waypoints. On the hosted sandbox on 2026-12-07 the simulator ran about 11 frames a second, and `range-of-motion` at speed 1 averaged 18 degrees per second including the time each joint takes to settle: 7 minutes 15 seconds for the routine, and 9 minutes 5 seconds for `full-demo` (see `evidence/live/README.md`). Limbs that move in the same step get the same number of waypoints and arrive together.
 
 ## Configuration
 
@@ -193,7 +193,7 @@ The components are optional dependencies: the service builds on a machine that l
 ## Things to know
 
 - The Viam base API has no sideways move of a set distance. `drive` strafes by holding a sideways velocity for distance divided by speed, plus `strafe_lead_s` for the wheels to turn sideways, and then stopping. The distance covered is approximate.
-- On the simulated G2 the base's heading drifted a few degrees over a `drive` (numbers in `evidence/live/README.md`). The service does not correct it.
+- On the simulated G2 the base's heading was 3 degrees off after a `drive` (the track is in `evidence/live/README.md`). The service does not correct it.
 - `stop` and a failed move leave the limbs where they are. Send `home` to return.
 - The service has its own test for "the limb is there": every joint within `reach_tolerance_deg` of the target and still for 1.5 seconds. On the simulated G2 a shoulder joint settles 0.5 degrees off its target when the elbow is folded, just outside the isaac-sim arm's own tolerance, and the arm would fail the move after 30 seconds. The service accepts such a step and says so under `notes` in `status`.
 - An arm move that ends outside that tolerance (something in the way) fails after the arm's own timeout, 30 seconds on isaac-sim. `status` then shows `failed` with the arm's message, and the service stops the components it moved.

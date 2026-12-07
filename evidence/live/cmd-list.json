@@ -1,0 +1,40 @@
+{
+ "routines": [
+  {
+   "description": "Each joint of each limb, one at a time, from home to near its minimum, near its maximum and back: left arm, right arm, torso, head; then each gripper closes and opens.",
+   "name": "range-of-motion"
+  },
+  {
+   "description": "The right arm rises and waves three times.",
+   "name": "wave"
+  },
+  {
+   "description": "The head looks left, right and down, then tilts to each side.",
+   "name": "look-around"
+  },
+  {
+   "description": "The torso bows forward, holds, and straightens.",
+   "name": "bow"
+  },
+  {
+   "description": "The torso's three pitch joints fold together to their far ends in two held poses, the body staying upright over the base, then it stands up.",
+   "name": "squat"
+  },
+  {
+   "description": "Both arms reach forward together, the grippers close and open, and the arms return.",
+   "name": "reach"
+  },
+  {
+   "description": "The base drives forward and back, turns left and right, and strafes right and left if it can.",
+   "name": "drive"
+  },
+  {
+   "description": "Every routine above in order, ending at home.",
+   "name": "full-demo"
+  },
+  {
+   "description": "All limbs to the neutral pose, grippers open, base stopped.",
+   "name": "home"
+  }
+ ]
+}

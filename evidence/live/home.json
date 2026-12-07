@@ -1,0 +1,74 @@
+{
+ "command": {
+  "command": "run",
+  "routine": "home"
+ },
+ "reply": {
+  "speed": 0.5,
+  "run_id": "20261207T164911-1",
+  "routine": "home",
+  "skipped": [],
+  "margin": 0.05,
+  "steps": 1.0
+ },
+ "reply_seconds": 0.455,
+ "stills": [
+  {
+   "file": "home-01.jpg",
+   "t_s": 0.8,
+   "step": 1.0,
+   "step_name": "home"
+  },
+  {
+   "file": "home-02.jpg",
+   "t_s": 3.2,
+   "step": 1.0,
+   "step_name": "home"
+  },
+  {
+   "file": "home-end.jpg",
+   "t_s": 3.2,
+   "step_name": "after the routine"
+  }
+ ],
+ "base_track": [
+  {
+   "t_s": 0.6,
+   "at": "start of step 1: home",
+   "heading_deg": 0.3,
+   "north_m": -0.007,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 3.2,
+   "at": "after the routine",
+   "heading_deg": 0.3,
+   "north_m": -0.007,
+   "east_m": 0.01
+  }
+ ],
+ "wall_seconds": 3.2,
+ "final_status": {
+  "run_id": "20261207T164911-1",
+  "margin": 0.05,
+  "step": 1.0,
+  "floor_check": "passed",
+  "last_error": "",
+  "routine": "home",
+  "progress": 1.0,
+  "elapsed_s": 2.28857187,
+  "speed": 0.5,
+  "skipped": [],
+  "steps": 1.0,
+  "report": [],
+  "step_name": "home",
+  "limits_source": {
+   "head": "kinematics",
+   "left_arm": "kinematics",
+   "right_arm": "kinematics",
+   "torso": "kinematics"
+  },
+  "state": "done",
+  "notes": []
+ }
+}
