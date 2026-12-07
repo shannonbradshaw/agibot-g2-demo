@@ -21,3 +21,13 @@ The reviewer found four changes to the safety checks that passed all 63 tests. W
 | `demo.go`: the floor check at the end of each step only | `TestTheFloorCheckLooksAlongAStepNotOnlyAtItsEnd` |
 | `demo.go`: clearance compared with 0, not `min_clearance_mm` | both of the above |
 | `run.go`: the settle test without its stillness condition | `TestExecuteDoesNotAcceptALimbStillMovingInsideTheTolerance` |
+
+## Round 3 (2026-12-07, after the re-review)
+
+The re-review found two more changes that passed the suite, both in code that was correct. Each now fails a test, and so does undoing the round 3 change to `stop`:
+
+| Line changed | Test that now fails |
+| --- | --- |
+| `demo.go`: the no-kinematics gate ignoring torso joint 3's window | `TestWithoutTorsoKinematicsJointThreeAloneIsHeldToItsWindow` |
+| `plan.go`: a window that overlaps the limits not cut to the margin | `TestASweepWindowInsideTheMarginBandIsCutToTheMargin` |
+| `demo.go`: Stop sent only after the routine's goroutine has ended | `TestStopSendsStopBeforeTheRoutinesArmCallHasReturned` |

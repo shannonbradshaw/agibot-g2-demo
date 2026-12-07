@@ -499,3 +499,22 @@ func TestSweepWindowsAreCutToTheJointLimitsAndMargin(t *testing.T) {
 		}
 	}
 }
+
+// Re-review: a window that overlaps the limits is still cut to the limits and margin.
+func TestASweepWindowInsideTheMarginBandIsCutToTheMargin(t *testing.T) {
+	r := testRobot() // torso joint 1 spans -100..100; margin 0.1 keeps the sweep inside -80..80
+	r.Sweep = map[string][]*Limit{RoleTorso: {{Min: -95, Max: -90}, nil}}
+	steps := mustPlan(t, "range-of-motion", r, 0.1)
+	seen := 0
+	for _, s := range steps {
+		if s.Probe != nil && s.Probe.Role == RoleTorso && s.Probe.Joint == 0 {
+			seen++
+			if got := s.Joints[RoleTorso][0]; !near(got, -80) {
+				t.Errorf("%s: target %v; the window -95 to -90 lies between the margin and the limit, so the margin's -80 rules", s.Label, got)
+			}
+		}
+	}
+	if seen != 2 {
+		t.Fatalf("%d probed steps for torso joint 1, want 2", seen)
+	}
+}

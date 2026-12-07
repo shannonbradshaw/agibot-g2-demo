@@ -1,4 +1,4 @@
-ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	2.414s
+ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	2.438s
 --- PASS: TestListReturnsEveryRoutine (0.00s)
 --- PASS: TestRunReturnsAtOnceAndStatusFollowsTheRoutine (0.00s)
 --- PASS: TestRunUsesSpeedAndMarginFromTheCommandAndDefaultsOtherwise (0.00s)
@@ -24,6 +24,10 @@ ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	2.414s
 --- PASS: TestStopReturnsWithin100msWhileARunIsStillReadingTheMachine (0.07s)
 --- PASS: TestRangeOfMotionMarksShortRowsAndEndsDoneWithWarnings (0.01s)
 --- PASS: TestAPanicInARoutineEndsItWithStateError (0.01s)
+--- PASS: TestWithoutTorsoKinematicsCombinedTorsoMovesMustBeBuiltInPoses (0.00s)
+--- PASS: TestWithoutTorsoKinematicsJointThreeAloneIsHeldToItsWindow (0.00s)
+--- PASS: TestStopSendsStopBeforeTheRoutinesArmCallHasReturned (0.01s)
+--- PASS: TestAPanicInAJointReadWhileSettlingEndsTheRoutineWithStateError (0.00s)
 --- PASS: TestResolveLimitsPrefersKinematics (0.00s)
 --- PASS: TestResolveLimitsFallsBackToListingWhenKinematicsFail (0.00s)
 --- PASS: TestResolveLimitsFallsBackWhenKinematicsHaveAnotherJointCount (0.00s)
@@ -54,6 +58,7 @@ ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	2.414s
 --- PASS: TestFullDemoIsEveryRoutineInOrderAndSkipsWhatItCannotDo (0.00s)
 --- PASS: TestUnknownRoutineAndBadMargin (0.00s)
 --- PASS: TestSweepWindowsAreCutToTheJointLimitsAndMargin (0.00s)
+--- PASS: TestASweepWindowInsideTheMarginBandIsCutToTheMargin (0.00s)
 --- PASS: TestExecuteSendsAJointMoveAsOneCallWithWaypointsSpacedForTheAskedSpeed (0.00s)
 --- PASS: TestExecuteSpeedScalesTheWaypointSpacing (0.00s)
 --- PASS: TestExecuteSendsOneWaypointWhenAlreadyAtTheTarget (0.00s)
@@ -73,4 +78,4 @@ ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	2.414s
 --- PASS: TestConfigRenamesAndTurnsOffRolesAndSetsEverythingElse (0.00s)
 --- PASS: TestValidateRejectsWhatCannotWork (0.00s)
 --- PASS: TestTheServiceBuildsWithTheComponentsThatExistAndAnswersDoCommands (0.00s)
-ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	1.211s
+ok  	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	1.232s

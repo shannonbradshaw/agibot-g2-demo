@@ -714,13 +714,13 @@ func TestTheFloorCheckLooksAlongAStepNotOnlyAtItsEnd(t *testing.T) {
 		{Label: "start", Joints: map[string][]float64{RoleTorso: {90}}},
 		{Label: "swing under", Joints: map[string][]float64{RoleTorso: {270}}},
 	}
-	_, err = d.floorCheck(context.Background(), steps)
+	_, err = d.floorCheck(context.Background(), steps, Robot{}, 0)
 	if err == nil || !strings.Contains(err.Error(), "swing under") {
 		t.Errorf("err = %v, want the step refused for its middle", err)
 	}
 	// the same two poses reached the short way round stay level: allowed
 	steps[1].Joints[RoleTorso] = []float64{90}
-	if result, err := d.floorCheck(context.Background(), steps); err != nil || result != "passed" {
+	if result, err := d.floorCheck(context.Background(), steps, Robot{}, 0); err != nil || result != "passed" {
 		t.Errorf("level step: %v, %v", result, err)
 	}
 }
@@ -913,5 +913,127 @@ func TestAPanicInARoutineEndsItWithStateError(t *testing.T) {
 	arm.do(t, run("wave"))
 	if status := arm.wait(t); status["state"] != "done" {
 		t.Errorf("after the panic: %v", status["state"])
+	}
+}
+
+// PM decision of 2026-12-07 after the re-review (A and C): without torso kinematics the windows
+// hold for one joint at a time. A target that moves more than one torso joint from home runs
+// only if it is a built-in pose, at whatever margin the command set.
+func TestWithoutTorsoKinematicsCombinedTorsoMovesMustBeBuiltInPoses(t *testing.T) {
+	// each joint at the edge of its own window: each was held there alone, never together.
+	// With kinematics the floor check refuses this pose (172 mm).
+	both := newRig(t, func(_ *Hardware, s *Settings) {
+		s.Poses = map[string]map[string][]float64{"bow": {RoleTorso: {0, 75, 56, 0, 0}}}
+	})
+	err := both.doErr(t, run("bow"))
+	for _, want := range []string{"floor check cannot run", "more than one torso joint", "joints 2 and 3", "built-in", "min_clearance_mm"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
+	}
+	// a home pose from config is held to the same rule
+	home := newRig(t, func(_ *Hardware, s *Settings) {
+		s.Home = map[string][]float64{RoleTorso: {-10, 20, 0, 0, 0}}
+	})
+	if err := home.doErr(t, run("home")); !strings.Contains(err.Error(), "more than one torso joint") {
+		t.Errorf("config home: err = %v", err)
+	}
+	// the built-in squat and bow run at any margin
+	for _, margin := range []float64{0, 0.05, 0.1, 0.2, 0.4} {
+		for _, routine := range []string{"squat", "bow"} {
+			r := newRig(t, nil)
+			cmd := run(routine)
+			cmd["margin"] = margin
+			reply, err := r.demo.Do(context.Background(), cmd)
+			if err != nil {
+				t.Errorf("%s at margin %v refused: %v", routine, margin, err)
+				continue
+			}
+			if reply["floor_check"] != "skipped (no kinematics), plan within safe windows" {
+				t.Errorf("%s at margin %v: floor_check = %v", routine, margin, reply["floor_check"])
+			}
+			r.do(t, map[string]interface{}{"command": "stop"})
+		}
+	}
+}
+
+// Re-review: the gate holds joint 3 to its window as well as joint 2.
+func TestWithoutTorsoKinematicsJointThreeAloneIsHeldToItsWindow(t *testing.T) {
+	r := newRig(t, func(_ *Hardware, s *Settings) {
+		s.Poses = map[string]map[string][]float64{"bow": {RoleTorso: {0, 0, -80, 0, 0}}}
+	})
+	err := r.doErr(t, run("bow"))
+	for _, want := range []string{"floor check cannot run", "torso joint 3", "-80", "-60 to 56"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
+	}
+	// joints with no window may move alone: joint 1 leaned back 59 degrees alone on the sandbox
+	lean := newRig(t, func(_ *Hardware, s *Settings) {
+		s.Poses = map[string]map[string][]float64{"bow": {RoleTorso: {-50, 0, 0, 0, 0}}}
+	})
+	lean.do(t, run("bow"))
+}
+
+// Re-review: Stop goes out as soon as the routine is cancelled, not after its arm call returns.
+func TestStopSendsStopBeforeTheRoutinesArmCallHasReturned(t *testing.T) {
+	r := newRig(t, nil)
+	arm := r.limbs[RoleRightArm]
+	entered, release := make(chan struct{}), make(chan struct{})
+	arm.onPath = func(context.Context, [][]referenceframe.Input) error {
+		select {
+		case <-entered:
+		default:
+			close(entered)
+		}
+		<-release // a client that does not return when its context is cancelled
+		return nil
+	}
+	r.do(t, run("wave"))
+	<-entered
+	replied := make(chan struct{})
+	go func() {
+		r.demo.Do(context.Background(), map[string]interface{}{"command": "stop"})
+		close(replied)
+	}()
+	deadline := time.Now().Add(time.Second)
+	for arm.stopCount() == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if arm.stopCount() == 0 {
+		t.Errorf("no Stop reached the arm within 1 s while its move call was still out")
+	}
+	close(release)
+	select {
+	case <-replied:
+	case <-time.After(5 * time.Second):
+		t.Fatal("stop never replied")
+	}
+	if state := r.do(t, statusCmd)["state"]; state != "stopped" {
+		t.Errorf("state = %v", state)
+	}
+}
+
+// Re-review nit 3: a panic in a joint read while a limb settles ends the routine, not the module.
+func TestAPanicInAJointReadWhileSettlingEndsTheRoutineWithStateError(t *testing.T) {
+	r := newRig(t, func(hw *Hardware, _ *Settings) {
+		delete(hw.Limbs, RoleLeftArm)
+		delete(hw.Limbs, RoleRightArm)
+		delete(hw.Limbs, RoleTorso)
+		hw.Grippers = map[string]Gripper{}
+		hw.Base = nil
+	})
+	head := r.limbs[RoleHead]
+	head.onPath = func(ctx context.Context, path [][]referenceframe.Input) error {
+		head.mu.Lock()
+		head.posPanicOn = head.posReads + 1 // the next read, which is the settle loop's
+		head.mu.Unlock()
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	r.do(t, run("look-around"))
+	status := r.wait(t)
+	if status["state"] != "error" || !strings.Contains(status["last_error"].(string), "nil pointer in the joint read") {
+		t.Errorf("state %v, last_error %q", status["state"], status["last_error"])
 	}
 }

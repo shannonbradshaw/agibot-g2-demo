@@ -294,7 +294,7 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 		}
 		return nil, err
 	}
-	floor, err := d.floorCheck(prepCtx, steps)
+	floor, err := d.floorCheck(prepCtx, steps, robot, margin)
 	if err != nil {
 		if stopArrived() {
 			return nil, errStopped
@@ -415,17 +415,22 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 	}, nil
 }
 
-// halt cancels the running routine, waits for it to end, and stops what it
-// moved. The caller holds opMu.
+// halt cancels the running routine, stops what it moved, and waits for the
+// routine to end. The caller holds opMu.
 func (d *Demo) halt() ([]string, []stopFailure) {
 	d.mu.Lock()
 	cancel, done := d.cancel, d.done
 	d.mu.Unlock()
-	if cancel != nil {
-		cancel()
-		<-done
+	if cancel == nil {
+		return d.stopMoved()
 	}
-	return d.stopMoved()
+	// Stop goes out as soon as the routine is cancelled. Waiting for the
+	// routine's own component call to return first would leave a component
+	// moving for as long as a client took to notice the cancel.
+	cancel()
+	stopped, failed := d.stopMoved()
+	<-done
+	return stopped, failed
 }
 
 // stopFailure is a component whose Stop returned an error or did not answer.
@@ -627,15 +632,17 @@ func (d *Demo) warnings() []string {
 	return out
 }
 
-// squatReach is how far, in degrees per joint, a torso target may be from the
-// built-in squat and still count as that squat when the floor check cannot run.
-const squatReach = 1.5
+// builtInTorsoPoses are the poses in which the torso's joints may combine
+// when the floor check cannot run.
+var builtInTorsoPoses = []string{"bow", "squat", "squat_hip"}
 
 // safeWithoutCheck is the gate for a torso that serves no kinematics, so that
 // the floor check cannot run. It lets the torso go only where it has been on
-// the simulated robot: inside the model listing's sweep windows, or along the
-// built-in squat (home, squat, squat_hip, home).
-func (d *Demo) safeWithoutCheck(steps []Step) (string, error) {
+// the simulated robot. A target that moves one joint from the built-in home
+// must keep that joint inside the model listing's sweep window, which was
+// measured with that joint moving alone. A target that moves more than one
+// joint must be a built-in pose as shipped, at the command's margin.
+func (d *Demo) safeWithoutCheck(steps []Step, robot Robot, margin float64) (string, error) {
 	var windows []*Limit
 	if d.settings.Listing != nil {
 		windows = d.settings.Listing.Sweep[RoleTorso]
@@ -643,30 +650,49 @@ func (d *Demo) safeWithoutCheck(steps []Step) (string, error) {
 	if windows == nil {
 		return "skipped (no kinematics, and no measured-safe windows for this robot)", nil
 	}
-	squat, hips := defaultPoses["squat"][RoleTorso], defaultPoses["squat_hip"][RoleTorso]
-	home := make([]float64, len(squat))
-	onSquat := func(target []float64) bool {
-		if len(target) != len(squat) {
+	shipped := Robot{Limits: robot.Limits} // no home_deg or poses from config
+	home := shipped.home(RoleTorso)
+	limits := robot.Limits[RoleTorso].Joints
+	same := func(a, b []float64) bool {
+		if len(a) != len(b) {
 			return false
 		}
-		for _, leg := range [][2][]float64{{home, squat}, {squat, hips}, {hips, home}} {
-			for k := 0; k <= 200; k++ {
-				worst := 0.0
-				for j := range target {
-					at := leg[0][j] + float64(k)/200*(leg[1][j]-leg[0][j])
-					worst = math.Max(worst, math.Abs(target[j]-at))
-				}
-				if worst <= squatReach {
-					return true
-				}
+		for j := range a {
+			if math.Abs(a[j]-b[j]) > 0.01 {
+				return false
 			}
 		}
-		return false
+		return true
 	}
+	const refused = "Refused. Set min_clearance_mm to 0 to run without the check"
 	for i, step := range steps {
 		target, moves := step.Joints[RoleTorso]
-		if !moves || onSquat(target) {
+		if !moves || len(target) != len(home) {
 			continue
+		}
+		// A pose keeps margin clear of every limit, so a joint whose home sits
+		// on a limit (torso joints 1 and 2 on the G2) is nudged off it. Such a
+		// joint has not left home.
+		var away []string
+		for j := range target {
+			nudged := limits[j].Clamp(home[j], margin)
+			if math.Abs(target[j]-home[j]) > 0.01 && math.Abs(target[j]-nudged) > 0.01 {
+				away = append(away, fmt.Sprint(j+1))
+			}
+		}
+		if len(away) > 1 {
+			builtIn := false
+			for _, name := range builtInTorsoPoses {
+				builtIn = builtIn || same(target, shipped.pose(name, RoleTorso, margin))
+			}
+			if builtIn {
+				continue
+			}
+			return "", fmt.Errorf(
+				"the floor check cannot run (the torso serves no kinematics), and step %d (%s) moves more than one torso joint from home "+
+					"(joints %s) to a pose that is not built in. Without the check, torso joints may combine only in the built-in bow and squat poses, "+
+					"because each joint's safe range was measured with that joint moving alone. %s",
+				i+1, step.Label, strings.Join(away[:len(away)-1], ", ")+" and "+away[len(away)-1], refused)
 		}
 		for j, w := range windows {
 			if w == nil || j >= len(target) || (target[j] >= w.Min-0.01 && target[j] <= w.Max+0.01) {
@@ -674,9 +700,8 @@ func (d *Demo) safeWithoutCheck(steps []Step) (string, error) {
 			}
 			return "", fmt.Errorf(
 				"the floor check cannot run (the torso serves no kinematics), and step %d (%s) takes torso joint %d to %.1f deg: "+
-					"outside %g to %g, the range this joint was held at alone on the simulated robot, and not the built-in squat. "+
-					"Refused. Set min_clearance_mm to 0 to run without the check",
-				i+1, step.Label, j+1, target[j], w.Min, w.Max)
+					"outside %g to %g, the range this joint was held at alone on the simulated robot. %s",
+				i+1, step.Label, j+1, target[j], w.Min, w.Max, refused)
 		}
 	}
 	return "skipped (no kinematics), plan within safe windows", nil
@@ -702,7 +727,7 @@ func (d *Demo) torsoClearance(model referenceframe.Model, deg []float64) (float6
 // with the torso's own kinematic model, from where the torso is now. It
 // returns "passed", "off", or "skipped (<why>)". When the torso serves no
 // kinematics it falls back to safeWithoutCheck.
-func (d *Demo) floorCheck(ctx context.Context, steps []Step) (string, error) {
+func (d *Demo) floorCheck(ctx context.Context, steps []Step, robot Robot, margin float64) (string, error) {
 	if d.settings.MinClearanceMm <= 0 {
 		return "off", nil
 	}
@@ -712,7 +737,7 @@ func (d *Demo) floorCheck(ctx context.Context, steps []Step) (string, error) {
 	}
 	model, err := torso.Kinematics(ctx)
 	if err != nil || model == nil {
-		return d.safeWithoutCheck(steps)
+		return d.safeWithoutCheck(steps, robot, margin)
 	}
 	now, err := torso.JointPositions(ctx, nil)
 	if err != nil {

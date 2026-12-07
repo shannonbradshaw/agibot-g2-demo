@@ -273,6 +273,11 @@ func moveJoints(
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer func() {
+				if rec := recover(); rec != nil {
+					errs[r] = fmt.Errorf("%s: %w", role, &PanicError{Value: fmt.Sprint(rec)})
+				}
+			}()
 			if err := moveLimb(ctx, hw.Limbs[role], role, path, targets[role], options, pace, note); err != nil {
 				errs[r] = fmt.Errorf("%s: %w", role, err)
 			}

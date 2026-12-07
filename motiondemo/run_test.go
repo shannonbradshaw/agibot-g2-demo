@@ -52,13 +52,15 @@ type fakeLimb struct {
 	kinErr  error
 	onMove  func(ctx context.Context, n int) error // n counts calls from 1
 	// onPath replaces the move: it gets the waypoints and decides where the limb ends up
-	onPath   func(ctx context.Context, path [][]referenceframe.Input) error
-	drift    float64       // each JointPositions read moves joint 1 by this much, as a limb still in motion
-	stopErr  error         // Stop returns this
-	stopHang bool          // Stop blocks until its context ends
-	posHang  chan struct{} // JointPositions blocks until this closes or the context ends
-	panicOn  int           // the nth move panics
-	shortBy  float64       // stop this many degrees short of each target
+	onPath     func(ctx context.Context, path [][]referenceframe.Input) error
+	drift      float64       // each JointPositions read moves joint 1 by this much, as a limb still in motion
+	stopErr    error         // Stop returns this
+	stopHang   bool          // Stop blocks until its context ends
+	posHang    chan struct{} // JointPositions blocks until this closes or the context ends
+	panicOn    int           // the nth move panics
+	posPanicOn int           // the nth JointPositions read panics
+	posReads   int
+	shortBy    float64 // stop this many degrees short of each target
 }
 
 func newFakeLimb(dof int) *fakeLimb { return &fakeLimb{pos: make([]float64, dof)} }
@@ -66,7 +68,12 @@ func newFakeLimb(dof int) *fakeLimb { return &fakeLimb{pos: make([]float64, dof)
 func (f *fakeLimb) JointPositions(ctx context.Context, _ map[string]interface{}) ([]referenceframe.Input, error) {
 	f.mu.Lock()
 	hang := f.posHang
+	f.posReads++
+	panicNow := f.posPanicOn != 0 && f.posReads >= f.posPanicOn
 	f.mu.Unlock()
+	if panicNow {
+		panic("nil pointer in the joint read")
+	}
 	if hang != nil {
 		select {
 		case <-hang:

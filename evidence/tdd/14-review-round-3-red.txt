@@ -1,0 +1,13 @@
+# Round 3 red run: assertion failures before any behaviour changed (floorCheck was only given two unused parameters so the tests compile)
+--- FAIL: TestWithoutTorsoKinematicsCombinedTorsoMovesMustBeBuiltInPoses (0.00s)
+    demo_test.go:928: map[command:run routine:bow]: want an error
+--- FAIL: TestStopSendsStopBeforeTheRoutinesArmCallHasReturned (1.00s)
+    demo_test.go:1004: no Stop reached the arm within 1 s while its move call was still out
+FAIL
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	2.221s
+FAIL
+
+# The joint-read panic test, run alone: the panic ends the test process
+panic: nil pointer in the joint read
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	0.554s
+FAIL

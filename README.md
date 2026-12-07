@@ -17,7 +17,7 @@ The machine needs the G2 components first, for example from the `agibot-g2-isaac
       "type": "registry",
       "name": "agibot-g2-demo",
       "module_id": "shannon:agibot-g2-demo",
-      "version": "0.1.6"
+      "version": "0.1.7"
     }
   ],
   "services": [
@@ -93,7 +93,7 @@ See what is running:
 
 `status` answers with `state` (`idle`, `running`, `done`, `done_with_warnings`, `stopped`, `failed`, or `error` after a fault inside the service), `routine`, `run_id`, `step` and `steps`, `step_name`, `progress` (0 to 1), `last_error`, `elapsed_s`, `skipped`, `limits_source` (where each limb's joint limits came from), `floor_check`, `notes`, and `report`. After `range-of-motion`, `report` has one row per joint end: the limb, the joint number (from 1), `min` or `max`, the target and the angle the joint reached, in degrees, and `short`. A row is `short` when the joint ended more than `reach_tolerance_deg` from its target or covered less than half the way there. The short rows are repeated under `warnings`, and a routine with any of them ends `done_with_warnings`, not `done`.
 
-Stop now. The service cancels the routine and calls Stop on every component the routine moved, all at once, each with 5 seconds to answer. The reply lists the components that stopped under `components` and those that did not under `failed`, each with its error; `stopped` is `true` only if every one stopped.
+Stop now. The service cancels the routine and calls Stop on every component the routine moved, all at once, each with 5 seconds to answer. The Stop calls go out as soon as the routine is cancelled, before its own call to the arm has returned. The reply lists the components that stopped under `components` and those that did not under `failed`, each with its error; `stopped` is `true` only if every one stopped.
 
 ```json
 {"command": "stop"}
@@ -147,7 +147,14 @@ Before a routine moves, the service walks the torso through every step with the 
 
 This is a height check at those two points. It does not look at the knees, the hips or the arms, and it is not a balance check: a pose can pass and still tip a robot whose base is lighter than the simulated G2's.
 
-When the torso component serves no kinematics (the torso on `viam-labs:isaac-sim` 0.0.7-rc4), the check cannot run. The service then lets the torso go only where it was held on the simulated G2: every target inside the built-in windows (joint 2 from 0 to 75 degrees, joint 3 from -60 to 56), or within 1.5 degrees of the built-in squat. It refuses any other plan with an error that names the step and the joint, and otherwise shows `"floor_check": "skipped (no kinematics), plan within safe windows"`. A `bow` or `squat` pose replaced in config, or `sweep_deg` opened, is refused the same way.
+When the torso component serves no kinematics (the torso on `viam-labs:isaac-sim` 0.0.7-rc4), the check cannot run. The service then lets the torso go only where it was held on the simulated G2:
+
+- A target that moves one torso joint away from the built-in home (all zeros) must keep that joint inside its built-in window (joint 2 from 0 to 75 degrees, joint 3 from -60 to 56). Each window was measured with that joint moving alone.
+- A target that moves more than one torso joint must be a built-in pose as shipped: `bow`, `squat` or `squat_hip`, at whatever `margin` the command set. A `bow`, `squat` or `home_deg` pose from config that combines torso joints is refused.
+
+The error names the step and the joints. Otherwise `floor_check` says `skipped (no kinematics), plan within safe windows`. Opening `sweep_deg` does not open this gate: it uses the built-in windows.
+
+The built-in windows come from the model listing. With `model_listing` set to `""` there are none, and a torso without kinematics (which then needs `limits_deg`) is not gated at all: `floor_check` says `skipped (no kinematics, and no measured-safe windows for this robot)` and the routine runs. That is meant for robots other than the G2; on a G2 it removes the protection.
 
 Setting `min_clearance_mm` to 0 turns all of this off, and `floor_check` says `off`.
 
