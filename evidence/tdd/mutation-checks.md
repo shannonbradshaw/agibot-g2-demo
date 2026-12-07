@@ -10,3 +10,14 @@ A sample of the code was undone, one line at a time, to see that a test fails. R
 | `demo.go`: refuse `run` while a routine runs | 1 |
 | `limits.go`: the listing fallback | 7 |
 | `run.go`: stop the base after a strafe | 1 |
+
+## Round 2 (2026-12-07, after the review on program-ops#98)
+
+The reviewer found four changes to the safety checks that passed all 63 tests. With the round 2 tests each one fails:
+
+| Line changed | Test that now fails |
+| --- | --- |
+| `demo.go`: the floor check without the head-top point | `TestTheFloorCheckLooksAtTheHeadAndComparesWithTheLimit` |
+| `demo.go`: the floor check at the end of each step only | `TestTheFloorCheckLooksAlongAStepNotOnlyAtItsEnd` |
+| `demo.go`: clearance compared with 0, not `min_clearance_mm` | both of the above |
+| `run.go`: the settle test without its stillness condition | `TestExecuteDoesNotAcceptALimbStillMovingInsideTheTolerance` |

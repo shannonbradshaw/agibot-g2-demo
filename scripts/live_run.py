@@ -7,6 +7,7 @@ or addresses. Needs the Viam Python SDK (pip install viam-sdk).
 
   live_run.py do '{"command": "list"}'
   live_run.py watch '{"command": "run", "routine": "wave"}' <outdir> <prefix> <seconds between stills>
+  live_run.py stoptest <routine> <seconds before stop> <out.json>
   live_run.py joints | still <path> | world '<json>' | move <arm> '<degrees>'
 """
 import asyncio, json, os, sys, time
@@ -79,6 +80,36 @@ async def main():
             await a.move_to_joint_positions(JointPositions(values=json.loads(sys.argv[3])))
             ep = await a.get_end_position()
             print("end", [round(v, 1) for v in (ep.x, ep.y, ep.z)])
+        elif cmd == "stoptest":
+            # start a routine, stop it after a wait, and timestamp every call; args: routine, seconds to wait, out json
+            import datetime
+            def now():
+                return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
+            svc = GenericService.from_robot(robot, "motion-demo")
+            arms = {n: Arm.from_robot(robot, n) for n in LIMBS}
+            async def joints():
+                return {n: [round(v, 2) for v in (await a.get_joint_positions()).values] for n, a in arms.items()}
+            log = []
+            async def call(label, command):
+                sent = now(); t = time.time()
+                reply = await svc.do_command(command)
+                log.append({"what": label, "command": command, "sent_utc": sent, "answered_utc": now(),
+                            "seconds": round(time.time() - t, 3), "reply": reply})
+                return reply
+            await call("run", {"command": "run", "routine": sys.argv[2]})
+            await asyncio.sleep(float(sys.argv[3]))
+            st = await call("status before stop", {"command": "status"})
+            log.append({"what": "joints before stop", "read_utc": now(), "joints_deg": await joints()})
+            await call("stop", {"command": "stop"})
+            await call("status after stop", {"command": "status"})
+            for wait in (0.0, 2.0, 2.0):
+                await asyncio.sleep(wait)
+                log.append({"what": "joints after stop", "read_utc": now(), "joints_deg": await joints()})
+            json.dump(log, open(sys.argv[4], "w"), indent=1)
+            for e in log:
+                print(e["what"], e.get("sent_utc") or e.get("read_utc"), e.get("seconds", ""),
+                      (e.get("reply") or {}).get("state", ""), (e.get("reply") or {}).get("stopped", ""),
+                      (e.get("joints_deg") or {}).get("right-arm", ""))
         elif cmd == "watch":
             # run a routine, poll status, save stills; args: routine json, outdir, prefix, still interval
             svc = GenericService.from_robot(robot, "motion-demo")

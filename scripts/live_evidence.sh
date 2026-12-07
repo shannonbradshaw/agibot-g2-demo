@@ -14,13 +14,8 @@ for r in home wave look-around bow squat reach; do
   python3 -u scripts/live_run.py watch "{\"command\":\"run\",\"routine\":\"$r\"}" $OUT $r 2 2>&1 | grep -v "viam.rpc" > $OUT/$r.log
 done
 python3 -u scripts/live_run.py watch '{"command":"run","routine":"drive"}' $OUT drive 1 2>&1 | grep -v "viam.rpc" > $OUT/drive.log
-# stop mid-routine: start wave, stop after 6 s
-python3 scripts/live_run.py do '{"command":"run","routine":"wave"}' 2>&1 | grep -v "viam.rpc" > $OUT/stop-1-run.json
-python3 scripts/live_run.py do '{"command":"status"}' 2>&1 | grep -v "viam.rpc" > $OUT/stop-2-status-running.json
-python3 scripts/live_run.py do '{"command":"stop"}' 2>&1 | grep -v "viam.rpc" > $OUT/stop-3-stop.json
-python3 scripts/live_run.py do '{"command":"status"}' 2>&1 | grep -v "viam.rpc" > $OUT/stop-4-status-after.json
-python3 scripts/live_run.py joints 2>&1 | grep -v "viam.rpc" > $OUT/stop-5-joints-a.txt
-python3 scripts/live_run.py joints 2>&1 | grep -v "viam.rpc" > $OUT/stop-6-joints-b.txt
+# stop mid-routine: start wave, stop it 5 s later; every call and joint read is timestamped
+python3 scripts/live_run.py stoptest wave 5 $OUT/stop-test.json 2>&1 | grep -v "viam.rpc" > $OUT/stop-test.log
 python3 scripts/live_run.py still $OUT/stop-7-still > /dev/null 2>&1
 python3 -u scripts/live_run.py watch '{"command":"home"}' $OUT home-after-stop 2 2>&1 | grep -v "viam.rpc" > $OUT/home-after-stop.log
 python3 -u scripts/live_run.py watch '{"command":"run","routine":"range-of-motion","speed":1}' $OUT range-of-motion 10 2>&1 | grep -v "viam.rpc" > $OUT/range-of-motion.log

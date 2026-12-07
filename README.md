@@ -17,7 +17,7 @@ The machine needs the G2 components first, for example from the `agibot-g2-isaac
       "type": "registry",
       "name": "agibot-g2-demo",
       "module_id": "shannon:agibot-g2-demo",
-      "version": "0.1.5"
+      "version": "0.1.6"
     }
   ],
   "services": [
@@ -35,7 +35,7 @@ With empty attributes the service looks for the fragment's component names: `lef
 
 ## DoCommands
 
-Send each command to the `motion-demo` service as a DoCommand. Every command returns at once. `run` and `home` start the routine in the background and return a run id; follow it with `status`.
+Send each command to the `motion-demo` service as a DoCommand. `list`, `status` and `stop` answer from the service alone. `run`, `home` and `limits` first read each limb's joint positions and kinematics (about ten calls to the components, half a second on the hosted sandbox) and then return. `run` and `home` start the routine in the background and return a run id; follow it with `status`. A `stop` that arrives while a `run` is still reading the machine cancels that run.
 
 List the routines:
 
@@ -91,9 +91,9 @@ See what is running:
 {"command": "status"}
 ```
 
-`status` answers with `state` (`idle`, `running`, `done`, `stopped` or `failed`), `routine`, `run_id`, `step` and `steps`, `step_name`, `progress` (0 to 1), `last_error`, `elapsed_s`, `skipped`, `limits_source` (where each limb's joint limits came from), `floor_check`, `notes`, and `report`. After `range-of-motion`, `report` has one row per joint end: the limb, the joint number, `min` or `max`, the target and the angle the joint reached, in degrees.
+`status` answers with `state` (`idle`, `running`, `done`, `done_with_warnings`, `stopped`, `failed`, or `error` after a fault inside the service), `routine`, `run_id`, `step` and `steps`, `step_name`, `progress` (0 to 1), `last_error`, `elapsed_s`, `skipped`, `limits_source` (where each limb's joint limits came from), `floor_check`, `notes`, and `report`. After `range-of-motion`, `report` has one row per joint end: the limb, the joint number (from 1), `min` or `max`, the target and the angle the joint reached, in degrees, and `short`. A row is `short` when the joint ended more than `reach_tolerance_deg` from its target or covered less than half the way there. The short rows are repeated under `warnings`, and a routine with any of them ends `done_with_warnings`, not `done`.
 
-Stop now. The service cancels the routine and calls Stop on every component the routine moved:
+Stop now. The service cancels the routine and calls Stop on every component the routine moved, all at once, each with 5 seconds to answer. The reply lists the components that stopped under `components` and those that did not under `failed`, each with its error; `stopped` is `true` only if every one stopped.
 
 ```json
 {"command": "stop"}
@@ -133,15 +133,23 @@ Torso joints 1, 2 and 3 are pitch joints stacked like an ankle, a knee and a hip
 
 So `range-of-motion` sweeps torso joint 2 from 0 to 75 degrees and joint 3 from -60 to 56 degrees, the values held without trouble on the simulated G2, and marks those rows in the report: `"note": "limited by sweep_deg: this joint sweeps 0 to 75 deg alone"`. The `squat` routine then takes joint 1 to -59 and joint 2 to 144 degrees together (joint 3 at -85 keeps the body upright), and from there brings the hips forward so that joint 3 reaches -101 degrees. Between the two routines every torso joint reaches near both of its limits.
 
-To change the windows, set `sweep_deg` for the limb: one `[min, max]` per joint, or `null` for a joint that sweeps its whole range. A limb named in `sweep_deg` replaces the built-in windows for that limb. This removes both windows (the floor check below will then refuse `range-of-motion`):
+To change the windows, set `sweep_deg` for the limb: one `[min, max]` per joint, or `null` for a joint that sweeps its whole range. A limb named in `sweep_deg` replaces the built-in windows for that limb. A window only narrows a sweep: the service cuts it to the joint's limits and margin, and refuses a window that lies wholly outside the joint's limits. This removes both windows:
 
 ```json
 {"sweep_deg": {"torso": [null, null, null, null, null]}}
 ```
 
+With the windows removed, `range-of-motion` plans the knee to 144 degrees and the floor check below refuses it, whether or not the torso serves kinematics.
+
 ### Floor check
 
-Before a routine moves, the service walks the torso through every step with the torso's own kinematic model and refuses the routine if the torso's end frame, or the top of the head, would come within `min_clearance_mm` (default 300) of the floor. The error names the step. `status` shows `"floor_check": "passed"`. If the torso component serves no kinematics the check cannot run and `status` says `skipped`. The check covers the torso and head only, not the arms, and it is a height check, not a balance check.
+Before a routine moves, the service walks the torso through every step with the torso's own kinematic model, eight points per step, and refuses the routine if either of two points would come within `min_clearance_mm` (default 300) of the floor: the origin of the torso's end frame, and the top of the head (`torso_top_mm` along that frame's z axis). The error names the step. `run` and `status` then show `"floor_check": "passed"`.
+
+This is a height check at those two points. It does not look at the knees, the hips or the arms, and it is not a balance check: a pose can pass and still tip a robot whose base is lighter than the simulated G2's.
+
+When the torso component serves no kinematics (the torso on `viam-labs:isaac-sim` 0.0.7-rc4), the check cannot run. The service then lets the torso go only where it was held on the simulated G2: every target inside the built-in windows (joint 2 from 0 to 75 degrees, joint 3 from -60 to 56), or within 1.5 degrees of the built-in squat. It refuses any other plan with an error that names the step and the joint, and otherwise shows `"floor_check": "skipped (no kinematics), plan within safe windows"`. A `bow` or `squat` pose replaced in config, or `sweep_deg` opened, is refused the same way.
+
+Setting `min_clearance_mm` to 0 turns all of this off, and `floor_check` says `off`.
 
 ## Joint limits
 
@@ -196,7 +204,7 @@ The components are optional dependencies: the service builds on a machine that l
 - On the simulated G2 the base's heading was 3 degrees off after a `drive` (the track is in `evidence/live/README.md`). The service does not correct it.
 - `stop` and a failed move leave the limbs where they are. Send `home` to return.
 - The service has its own test for "the limb is there": every joint within `reach_tolerance_deg` of the target and still for 1.5 seconds. On the simulated G2 a shoulder joint settles 0.5 degrees off its target when the elbow is folded, just outside the isaac-sim arm's own tolerance, and the arm would fail the move after 30 seconds. The service accepts such a step and says so under `notes` in `status`.
-- An arm move that ends outside that tolerance (something in the way) fails after the arm's own timeout, 30 seconds on isaac-sim. `status` then shows `failed` with the arm's message, and the service stops the components it moved.
+- An arm move that ends outside that tolerance (something in the way) fails after the arm's own timeout, 30 seconds on isaac-sim. `status` then shows `failed` with the arm's message, and the service stops the components it moved; a component that does not stop is named in `last_error`.
 
 ## Develop
 

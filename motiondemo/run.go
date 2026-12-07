@@ -80,7 +80,8 @@ type ProbeResult struct {
 	End        string
 	TargetDeg  float64
 	ReachedDeg float64
-	Window     *Limit // set when sweep_deg limited the target
+	Window     *Limit  // set when sweep_deg limited the target
+	StartDeg   float64 // where the joint was before the step
 }
 
 // Observer receives progress from Execute. Any field may be nil.
@@ -160,6 +161,21 @@ func executeStep(ctx context.Context, hw Hardware, step Step, pace Pace, obs *Ob
 			obs.Moved(role)
 		}
 	}
+	probeStart := 0.0
+	if p := step.Probe; p != nil {
+		limb, ok := hw.Limbs[p.Role]
+		if !ok {
+			return fmt.Errorf("no %s on this machine", p.Role)
+		}
+		before, err := limb.JointPositions(ctx, nil)
+		if err != nil {
+			return fmt.Errorf("%s joint positions: %w", p.Role, err)
+		}
+		if p.Joint >= len(before) {
+			return fmt.Errorf("%s reports %d joints; the step measures joint %d", p.Role, len(before), p.Joint+1)
+		}
+		probeStart = before[p.Joint] * 180 / math.Pi
+	}
 	if len(step.Joints) > 0 {
 		if err := moveJoints(ctx, hw, step.Joints, pace, moved, obs.Note); err != nil {
 			return err
@@ -203,7 +219,7 @@ func executeStep(ctx context.Context, hw Hardware, step Step, pace Pace, obs *Ob
 			return fmt.Errorf("%s reports %d joints; the step measures joint %d", p.Role, len(now), p.Joint+1)
 		}
 		obs.Probe(ProbeResult{
-			Role: p.Role, Joint: p.Joint, End: p.End, Window: p.Window,
+			Role: p.Role, Joint: p.Joint, End: p.End, Window: p.Window, StartDeg: probeStart,
 			TargetDeg: step.Joints[p.Role][p.Joint], ReachedDeg: now[p.Joint] * 180 / math.Pi,
 		})
 	}
@@ -271,6 +287,12 @@ func moveJoints(
 	return nil
 }
 
+// PanicError is a panic in a component call or in the routine's own code,
+// caught so that it ends the routine and not the module.
+type PanicError struct{ Value string }
+
+func (e *PanicError) Error() string { return "panic: " + e.Value }
+
 // settlePolls is how many reads in a row must find the limb at the target and
 // still before the service calls the move done itself.
 const settlePolls = 5
@@ -279,9 +301,9 @@ const settlePolls = 5
 const stillDeg = 0.05
 
 // offTarget returns the largest distance of any joint from its target, in
-// degrees, and that joint's number.
+// degrees, and that joint's number, counted from 1.
 func offTarget(now, target []float64) (float64, int) {
-	worst, joint := 0.0, 0
+	worst, joint := 0.0, 1
 	for i := range target {
 		if i < len(now) && math.Abs(now[i]-target[i]) > worst {
 			worst, joint = math.Abs(now[i]-target[i]), i+1
@@ -302,7 +324,14 @@ func moveLimb(
 	callCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	result := make(chan error, 1)
-	go func() { result <- limb.MoveThroughJointPositions(callCtx, path, options, nil) }()
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				result <- &PanicError{Value: fmt.Sprint(r)}
+			}
+		}()
+		result <- limb.MoveThroughJointPositions(callCtx, path, options, nil)
+	}()
 
 	accepted := func(off float64, joint int, why string) {
 		if note != nil {

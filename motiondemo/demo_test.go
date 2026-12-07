@@ -56,6 +56,8 @@ func newRig(t *testing.T, edit func(hw *Hardware, s *Settings)) *rig {
 	}
 	s := DefaultSettings()
 	s.Listing = listing
+	s.Sweep = listing.Sweep
+	s.StopTimeout = 200 * time.Millisecond
 	s.Now, s.Sleep = r.clock.Now, r.clock.Sleep
 	if edit != nil {
 		edit(&hw, &s)
@@ -618,11 +620,298 @@ func TestTheFloorCheckCanBeTurnedOffAndIsSkippedWithoutKinematics(t *testing.T) 
 		t.Errorf("check off: %v", status)
 	}
 
-	// the rig's torso serves no kinematics unless a test gives it a model
-	blind := newRig(t, func(_ *Hardware, s *Settings) { s.Poses = fold })
-	blind.do(t, run("bow"))
-	status := blind.wait(t)
-	if got, _ := status["floor_check"].(string); status["state"] != "done" || !strings.HasPrefix(got, "skipped") {
-		t.Errorf("no kinematics: %v", status)
+}
+
+// Review finding 2 and the PM's decision of 2026-12-07: when the torso serves no kinematics the
+// floor check cannot run, so the service only lets the torso go where it has been on the real
+// simulation: inside the default sweep windows, or into the built-in squat.
+func TestWithoutTorsoKinematicsOnlyPlansInsideTheMeasuredSafeRangeRun(t *testing.T) {
+	const skipped = "skipped (no kinematics), plan within safe windows"
+	// the built-in routines stay inside it
+	for _, routine := range []string{"bow", "squat", "range-of-motion"} {
+		r := newRig(t, nil)
+		reply := r.do(t, run(routine))
+		if reply["floor_check"] != skipped {
+			t.Errorf("%s: run reply floor_check = %v, want %q", routine, reply["floor_check"], skipped)
+		}
+		r.do(t, map[string]interface{}{"command": "stop"})
+	}
+	// the knee alone at 124 degrees is what put the robot on the floor
+	fold := newRig(t, func(_ *Hardware, s *Settings) {
+		s.Poses = map[string]map[string][]float64{"bow": {RoleTorso: {0, 124, 0, 0, 0}}}
+	})
+	err := fold.doErr(t, run("bow"))
+	for _, want := range []string{"floor check cannot run", "torso joint 2", "124", "0 to 75", "min_clearance_mm"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
+	}
+	if fold.limbs[RoleTorso].moveCount() != 0 {
+		t.Error("the refused routine moved the torso")
+	}
+	// opening sweep_deg does not open the gate
+	open := newRig(t, func(_ *Hardware, s *Settings) {
+		s.Sweep = map[string][]*Limit{RoleTorso: {nil, nil, nil, nil, nil}}
+	})
+	if err := open.doErr(t, run("range-of-motion")); !strings.Contains(err.Error(), "floor check cannot run") {
+		t.Errorf("sweep_deg opened: err = %v", err)
+	}
+	// a squat deeper than the built-in one, or one that does not keep the body upright, is refused
+	for name, pose := range map[string][]float64{"deeper": {-62, 152, -90, 0, 0}, "leaning": {-59, 144, -40, 0, 0}} {
+		deep := newRig(t, func(_ *Hardware, s *Settings) {
+			s.Poses = map[string]map[string][]float64{"squat": {RoleTorso: pose}}
+		})
+		if err := deep.doErr(t, run("squat")); !strings.Contains(err.Error(), "floor check cannot run") {
+			t.Errorf("%s squat: err = %v", name, err)
+		}
+	}
+	// min_clearance_mm 0 is the person's decision to run without the check
+	off := newRig(t, func(_ *Hardware, s *Settings) {
+		s.Poses = map[string]map[string][]float64{"bow": {RoleTorso: {0, 124, 0, 0, 0}}}
+		s.MinClearanceMm = 0
+	})
+	if reply := off.do(t, run("bow")); reply["floor_check"] != "off" {
+		t.Errorf("check off: floor_check = %v", reply["floor_check"])
+	}
+}
+
+// Review finding 7: the three ways the floor check could be weakened without a test noticing.
+func TestTheFloorCheckLooksAtTheHeadAndComparesWithTheLimit(t *testing.T) {
+	cases := map[string][]float64{
+		// the torso's end frame stays 554 mm up; the head, 750 mm further along it, comes down to 114 mm
+		"head low, end frame high": {0, 75, 59, 0, 0},
+		// 213 mm above the floor: clear of it, and inside the 300 mm limit
+		"above the floor, inside the limit": {0, 105, 0, 0, 0},
+	}
+	for name, pose := range cases {
+		r := newRig(t, func(_ *Hardware, s *Settings) {
+			s.Poses = map[string]map[string][]float64{"bow": {RoleTorso: pose}}
+		})
+		r.limbs[RoleTorso].kinErr = nil
+		r.limbs[RoleTorso].model = torsoModel(t)
+		if err := r.doErr(t, run("bow")); !strings.Contains(err.Error(), "of the floor") {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+}
+
+func TestTheFloorCheckLooksAlongAStepNotOnlyAtItsEnd(t *testing.T) {
+	// one joint swings a 500 mm link, mounted 1000 mm up, from horizontal through straight down
+	// to horizontal on the other side: 1000 mm up at both ends of the step, 500 mm in the middle
+	sva := []byte(`{"name":"swing","kinematic_param_type":"SVA",
+"links":[{"id":"mount","parent":"world","translation":{"x":0,"y":0,"z":1000}},{"id":"link","parent":"j1","translation":{"x":0,"y":0,"z":500}}],
+"joints":[{"id":"j1","type":"revolute","parent":"mount","axis":{"x":0,"y":1,"z":0},"min":-360,"max":360}]}`)
+	model, err := referenceframe.UnmarshalModelJSON(sva, "swing")
+	if err != nil {
+		t.Fatal(err)
+	}
+	torso := newFakeLimb(1)
+	torso.pos, torso.model = []float64{90}, model
+	s := DefaultSettings()
+	s.MinClearanceMm, s.TorsoTopMm, s.FloorZMm = 800, 0, 0
+	d := NewDemo(Hardware{Limbs: map[string]Limb{RoleTorso: torso}}, s)
+	steps := []Step{
+		{Label: "start", Joints: map[string][]float64{RoleTorso: {90}}},
+		{Label: "swing under", Joints: map[string][]float64{RoleTorso: {270}}},
+	}
+	_, err = d.floorCheck(context.Background(), steps)
+	if err == nil || !strings.Contains(err.Error(), "swing under") {
+		t.Errorf("err = %v, want the step refused for its middle", err)
+	}
+	// the same two poses reached the short way round stay level: allowed
+	steps[1].Joints[RoleTorso] = []float64{90}
+	if result, err := d.floorCheck(context.Background(), steps); err != nil || result != "passed" {
+		t.Errorf("level step: %v, %v", result, err)
+	}
+}
+
+// Review finding 1: stop says what did not stop.
+func TestStopReportsEachComponentThatDidNotStop(t *testing.T) {
+	r := newRig(t, nil)
+	started := block(r.limbs[RoleRightArm], 2)
+	r.do(t, run("wave"))
+	<-started
+	r.limbs[RoleRightArm].mu.Lock()
+	r.limbs[RoleRightArm].stopErr = errors.New("drive fault 17")
+	r.limbs[RoleRightArm].mu.Unlock()
+	r.limbs[RoleTorso].mu.Lock()
+	r.limbs[RoleTorso].stopHang = true
+	r.limbs[RoleTorso].mu.Unlock()
+
+	began := time.Now()
+	reply := r.do(t, map[string]interface{}{"command": "stop"})
+	if took := time.Since(began); took > 2*time.Second {
+		t.Errorf("stop took %v; one hung Stop must cost one timeout (200 ms here), not hold up the rest", took)
+	}
+	if reply["stopped"] != false {
+		t.Errorf("stopped = %v, want false: two components did not stop", reply["stopped"])
+	}
+	stopped := sprintf("%v", reply["components"])
+	if strings.Contains(stopped, "right-arm") || strings.Contains(stopped, "torso") || !strings.Contains(stopped, "left-arm") {
+		t.Errorf("components = %v, want the five that stopped and not right-arm or torso", reply["components"])
+	}
+	failed, _ := reply["failed"].([]interface{})
+	if len(failed) != 2 {
+		t.Fatalf("failed = %v, want right-arm and torso", reply["failed"])
+	}
+	byName := map[string]string{}
+	for _, f := range failed {
+		entry := f.(map[string]interface{})
+		byName[entry["component"].(string)] = entry["error"].(string)
+	}
+	if !strings.Contains(byName["right-arm"], "drive fault 17") {
+		t.Errorf("right-arm error = %q", byName["right-arm"])
+	}
+	if !strings.Contains(byName["torso"], "200ms") {
+		t.Errorf("torso error = %q, want it to say Stop did not answer within 200ms", byName["torso"])
+	}
+	// a clean stop still says so
+	clean := newRig(t, nil)
+	started = block(clean.limbs[RoleRightArm], 2)
+	clean.do(t, run("wave"))
+	<-started
+	reply = clean.do(t, map[string]interface{}{"command": "stop"})
+	if reply["stopped"] != true || len(reply["failed"].([]interface{})) != 0 {
+		t.Errorf("clean stop = %v", reply)
+	}
+}
+
+// Review finding 5: stop does not wait behind a run that is still reading the machine.
+func TestStopReturnsWithin100msWhileARunIsStillReadingTheMachine(t *testing.T) {
+	r := newRig(t, nil)
+	hang := make(chan struct{})
+	r.limbs[RoleHead].mu.Lock()
+	r.limbs[RoleHead].posHang = hang
+	r.limbs[RoleHead].mu.Unlock()
+	runErr := make(chan error, 1)
+	go func() {
+		_, err := r.demo.Do(context.Background(), run("wave"))
+		runErr <- err
+	}()
+	time.Sleep(50 * time.Millisecond) // the run is now waiting on the head's joint positions
+
+	began := time.Now()
+	stopped := make(chan map[string]interface{}, 1)
+	go func() {
+		reply, _ := r.demo.Do(context.Background(), map[string]interface{}{"command": "stop"})
+		stopped <- reply
+	}()
+	select {
+	case reply := <-stopped:
+		if took := time.Since(began); took > 100*time.Millisecond {
+			t.Errorf("stop took %v, want under 100 ms", took)
+		}
+		if reply["stopped"] != true {
+			t.Errorf("stop reply = %v", reply)
+		}
+	case <-time.After(time.Second):
+		t.Errorf("stop had not returned after 1 s; it is waiting behind the run")
+		close(hang)
+		<-stopped
+		hang = nil
+	}
+	// the run that was being prepared does not start afterward
+	select {
+	case err := <-runErr:
+		if err == nil || !strings.Contains(err.Error(), "stop") {
+			t.Errorf("the pending run returned %v, want an error saying stop cancelled it", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("the pending run is still waiting")
+	}
+	if hang != nil {
+		close(hang)
+	}
+	time.Sleep(20 * time.Millisecond)
+	r.do(t, map[string]interface{}{"command": "stop"})
+	if state := r.do(t, statusCmd)["state"]; state != "idle" {
+		t.Errorf("state = %v, want idle: nothing ran", state)
+	}
+	if r.limbs[RoleRightArm].moveCount() != 0 {
+		t.Error("the cancelled run moved the arm")
+	}
+}
+
+// Review finding 4: done means every swept joint got where it was sent.
+func TestRangeOfMotionMarksShortRowsAndEndsDoneWithWarnings(t *testing.T) {
+	r := newRig(t, func(hw *Hardware, _ *Settings) {
+		delete(hw.Limbs, RoleLeftArm)
+		delete(hw.Limbs, RoleRightArm)
+		delete(hw.Limbs, RoleTorso)
+		hw.Grippers = map[string]Gripper{}
+	})
+	head := r.limbs[RoleHead]
+	// joint 1 ends 3 degrees past every target (tolerance 2.5); joint 3 never moves at all
+	head.onPath = func(_ context.Context, path [][]referenceframe.Input) error {
+		arrive(head, path, 0)
+		head.mu.Lock()
+		if head.pos[0] != 0 {
+			head.pos[0] -= 3
+		}
+		head.pos[2] = 0
+		head.mu.Unlock()
+		return nil
+	}
+	cmd := run("range-of-motion")
+	cmd["speed"] = 1.0
+	r.do(t, cmd)
+	status := r.wait(t)
+	if status["state"] != "done_with_warnings" {
+		t.Fatalf("state = %v, want done_with_warnings", status["state"])
+	}
+	report := status["report"].([]interface{})
+	short := map[string]bool{}
+	for _, row := range report {
+		entry := row.(map[string]interface{})
+		short[sprintf("%v %s", entry["joint"], entry["end"])] = entry["short"].(bool)
+	}
+	// joint 1 (-40..40, margin 0.05): min target -36, reached -39: 3 off. max target 36, reached 33: 3 off
+	// joint 2: on target. joint 3 (-40..40 on the rig): stayed at 0, moved none of its 36 degrees
+	want := map[string]bool{"1 min": true, "1 max": true, "2 min": false, "2 max": false, "3 min": true, "3 max": true}
+	for key, w := range want {
+		if short[key] != w {
+			t.Errorf("row %s short = %v, want %v", key, short[key], w)
+		}
+	}
+	warnings := status["warnings"].([]interface{})
+	if len(warnings) != 4 {
+		t.Fatalf("warnings = %v, want one per short row", warnings)
+	}
+	if w := warnings[0].(string); !strings.Contains(w, "head joint 1") || !strings.Contains(w, "-36") || !strings.Contains(w, "-39") {
+		t.Errorf("warning = %q, want the limb, joint, target and reached", w)
+	}
+	// a run with nothing short still ends done
+	head.mu.Lock()
+	head.onPath = nil
+	head.mu.Unlock()
+	r.do(t, cmd)
+	if status := r.wait(t); status["state"] != "done" || len(status["warnings"].([]interface{})) != 0 {
+		t.Errorf("clean run: state %v, warnings %v", status["state"], status["warnings"])
+	}
+}
+
+// Review nit 3: a panic in a routine ends the routine, not the module.
+func TestAPanicInARoutineEndsItWithStateError(t *testing.T) {
+	r := newRig(t, nil)
+	r.grippers[RoleLeftGripper].openPanic = true
+	r.do(t, run("wave"))
+	status := r.wait(t)
+	if status["state"] != "error" || !strings.Contains(status["last_error"].(string), "index out of range") {
+		t.Errorf("gripper panic: state %v, last_error %q", status["state"], status["last_error"])
+	}
+	arm := newRig(t, nil)
+	arm.limbs[RoleRightArm].panicOn = 2
+	arm.do(t, run("wave"))
+	status = arm.wait(t)
+	if status["state"] != "error" || !strings.Contains(status["last_error"].(string), "nil map") {
+		t.Errorf("arm panic: state %v, last_error %q", status["state"], status["last_error"])
+	}
+	// the service still answers and runs
+	arm.limbs[RoleRightArm].mu.Lock()
+	arm.limbs[RoleRightArm].panicOn = 0
+	arm.limbs[RoleRightArm].mu.Unlock()
+	arm.do(t, run("wave"))
+	if status := arm.wait(t); status["state"] != "done" {
+		t.Errorf("after the panic: %v", status["state"])
 	}
 }

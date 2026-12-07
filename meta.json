@@ -3,7 +3,7 @@
   "module_id": "shannon:agibot-g2-demo",
   "visibility": "private",
   "url": "https://github.com/shannonbradshaw/agibot-g2-demo",
-  "description": "Motion demo routines for a simulated AgiBot G2: a generic service whose DoCommands run range-of-motion, wave, look-around, bow, reach, drive and full-demo.",
+  "description": "Motion demo routines for a simulated AgiBot G2: a generic service whose DoCommands run range-of-motion, wave, look-around, bow, squat, reach, drive and full-demo. The module embeds AgiBot G2 joint limits under CC BY-NC-SA 4.0: non-commercial use only, credit AgiBot.",
   "models": [
     {
       "api": "rdk:service:generic",

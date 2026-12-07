@@ -186,7 +186,7 @@ After `full-demo` (which ran after six other routines without a reset) the base 
 | The module archive starts in the sandbox and viam-server builds the service with optional dependencies | The machine's log: module started and service built 3 s after the config was saved (0.1.0, 15:56:22Z) |
 | The arms serve kinematics the service can read limits from | `cmd-limits.json`: all four limbs say `kinematics`; the values equal the G2 listing to 0.01 degree |
 | A joint move through `MoveThroughJointPositions` reaches its target on the simulated arm | The `range-of-motion` table: 44 rows, target and reached |
-| How fast the arm moves for a given `speed` | Wall times above: the 7,861 degrees of joint travel in `range-of-motion` at speed 1 took 435 s including settling, 18 degrees per second on average |
+| How fast the arm moves for a given `speed` | Wall times above: the 7,883 degrees of joint travel in `range-of-motion` at speed 1 took 435 s including settling, 18 degrees per second on average |
 | The poses look like a wave, a bow, a squat and a reach, and nothing hits the floor | The stills |
 | The base moves as asked | The base track table |
 | `stop` halts a real move | The stop test |

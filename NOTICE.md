@@ -3,7 +3,7 @@
 | Material | License | Where |
 | --- | --- | --- |
 | Code, tests, build files and prose written for this repository | MIT ([LICENSE](LICENSE)) | everything not named in the next row |
-| Joint names and limits read out of AgiBot's G2 robot files, and images of the simulated G2 | Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International ([LICENSES/CC-BY-NC-SA-4.0.txt](LICENSES/CC-BY-NC-SA-4.0.txt)) | `motiondemo/data/g2_crsb_omnipicker.limits.json`, the camera images under `evidence/live/`, and the module archive, which embeds the limits file |
+| Joint names and limits read out of AgiBot's G2 robot files, and images of the simulated G2 | Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International ([LICENSES/CC-BY-NC-SA-4.0.txt](LICENSES/CC-BY-NC-SA-4.0.txt)) | `motiondemo/data/g2_crsb_omnipicker.limits.json`; everything under `evidence/live/` (the camera images, and the command output, which repeats the joint limits: `cmd-limits.json` holds all 44 values); and the module archive, which embeds the limits file |
 
 This repository holds no AgiBot robot files (no USD, URDF or meshes).
 

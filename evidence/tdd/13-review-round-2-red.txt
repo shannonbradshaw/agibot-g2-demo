@@ -1,0 +1,31 @@
+# Round 2 red run: assertion failures, before any behaviour changed (only unused fields were added so the tests compile)
+--- FAIL: TestWithoutTorsoKinematicsOnlyPlansInsideTheMeasuredSafeRangeRun (0.00s)
+    demo_test.go:635: bow: run reply floor_check = <nil>, want "skipped (no kinematics), plan within safe windows"
+    demo_test.go:635: squat: run reply floor_check = <nil>, want "skipped (no kinematics), plan within safe windows"
+    demo_test.go:635: range-of-motion: run reply floor_check = <nil>, want "skipped (no kinematics), plan within safe windows"
+    demo_test.go:643: map[command:run routine:bow]: want an error
+--- FAIL: TestStopReportsEachComponentThatDidNotStop (10.00s)
+    demo_test.go:744: stop took 10.001473167s; one hung Stop must cost one timeout (200 ms here), not hold up the rest
+    demo_test.go:747: stopped = true, want false: two components did not stop
+    demo_test.go:751: components = [base head left-arm left-gripper right-arm right-gripper torso], want the five that stopped and not right-arm or torso
+    demo_test.go:755: failed = <nil>, want right-arm and torso
+--- FAIL: TestStopReturnsWithin100msWhileARunIsStillReadingTheMachine (1.07s)
+    demo_test.go:808: stop had not returned after 1 s; it is waiting behind the run
+    demo_test.go:817: the pending run returned <nil>, want an error saying stop cancelled it
+    demo_test.go:828: state = stopped, want idle: nothing ran
+--- FAIL: TestRangeOfMotionMarksShortRowsAndEndsDoneWithWarnings (0.01s)
+    demo_test.go:860: state = done, want done_with_warnings
+--- FAIL: TestSweepWindowsAreCutToTheJointLimitsAndMargin (0.00s)
+    plan_test.go:494: a window of 150 to 200 on a joint that spans -100 to 100: want an error
+--- FAIL: TestANoteNamesARealJointWhenTheLimbIsExactlyOnTarget (0.00s)
+    run_test.go:618: note names joint 0; joints are numbered from 1
+--- FAIL: TestExecuteRecordsWhereAProbedJointStarted (0.00s)
+    run_test.go:633: probe = [{Role:torso Joint:1 End:min TargetDeg:-30 ReachedDeg:-29.999999999999996 Window:<nil> StartDeg:0}], want StartDeg 12
+FAIL
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	12.000s
+FAIL
+
+# The panic test, run alone: the panic ends the test process, which is the fault it is written for
+panic: index out of range in the gripper client
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo	0.567s
+FAIL

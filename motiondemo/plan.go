@@ -237,8 +237,14 @@ func (r Robot) body(routine string, margin float64) ([]Step, []string, error) {
 					probe := &Probe{Role: role, Joint: j, End: end.name}
 					label := fmt.Sprintf("%s joint %d to near %s", role, j+1, end.name)
 					at := end.target
+					if window != nil && (window.Max < l.Min || window.Min > l.Max) {
+						return nil, nil, fmt.Errorf(
+							"sweep_deg.%s joint %d: the window %g to %g is outside the joint's limits %g to %g",
+							role, j+1, window.Min, window.Max, l.Min, l.Max)
+					}
 					if window != nil && (at < window.Min || at > window.Max) {
-						at = math.Min(math.Max(at, window.Min), window.Max)
+						// the window narrows the sweep; it never widens it past the limits and margin
+						at = math.Min(math.Max(math.Min(math.Max(at, window.Min), window.Max), lo), hi)
 						probe.Window = window
 						label = fmt.Sprintf("%s joint %d toward %s, limited by sweep_deg", role, j+1, end.name)
 					}

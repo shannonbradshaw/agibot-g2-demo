@@ -52,14 +52,28 @@ type fakeLimb struct {
 	kinErr  error
 	onMove  func(ctx context.Context, n int) error // n counts calls from 1
 	// onPath replaces the move: it gets the waypoints and decides where the limb ends up
-	onPath  func(ctx context.Context, path [][]referenceframe.Input) error
-	drift   float64 // each JointPositions read moves joint 1 by this much, as a limb still in motion
-	shortBy float64 // stop this many degrees short of each target
+	onPath   func(ctx context.Context, path [][]referenceframe.Input) error
+	drift    float64       // each JointPositions read moves joint 1 by this much, as a limb still in motion
+	stopErr  error         // Stop returns this
+	stopHang bool          // Stop blocks until its context ends
+	posHang  chan struct{} // JointPositions blocks until this closes or the context ends
+	panicOn  int           // the nth move panics
+	shortBy  float64       // stop this many degrees short of each target
 }
 
 func newFakeLimb(dof int) *fakeLimb { return &fakeLimb{pos: make([]float64, dof)} }
 
-func (f *fakeLimb) JointPositions(context.Context, map[string]interface{}) ([]referenceframe.Input, error) {
+func (f *fakeLimb) JointPositions(ctx context.Context, _ map[string]interface{}) ([]referenceframe.Input, error) {
+	f.mu.Lock()
+	hang := f.posHang
+	f.mu.Unlock()
+	if hang != nil {
+		select {
+		case <-hang:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.drift != 0 {
@@ -81,7 +95,11 @@ func (f *fakeLimb) MoveThroughJointPositions(
 	n := f.calls
 	hook := f.onMove
 	pathHook := f.onPath
+	panicNow := f.panicOn == n
 	f.mu.Unlock()
+	if panicNow {
+		panic("nil map in the arm client")
+	}
 	if pathHook != nil {
 		return pathHook(ctx, path)
 	}
@@ -133,11 +151,16 @@ func (f *fakeLimb) Kinematics(context.Context) (referenceframe.Model, error) {
 	return referenceframe.NewSerialModel("fake", frames)
 }
 
-func (f *fakeLimb) Stop(context.Context, map[string]interface{}) error {
+func (f *fakeLimb) Stop(ctx context.Context, _ map[string]interface{}) error {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.stops++
-	return nil
+	err, hang := f.stopErr, f.stopHang
+	f.mu.Unlock()
+	if hang {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	return err
 }
 
 func (f *fakeLimb) moveCount() int {
@@ -153,15 +176,19 @@ func (f *fakeLimb) stopCount() int {
 }
 
 type fakeGripper struct {
-	mu    sync.Mutex
-	calls []string
-	stops int
-	err   error
+	mu        sync.Mutex
+	calls     []string
+	stops     int
+	err       error
+	openPanic bool
 }
 
 func (g *fakeGripper) Open(context.Context, map[string]interface{}) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.openPanic {
+		panic("index out of range in the gripper client")
+	}
 	g.calls = append(g.calls, "open")
 	return g.err
 }
@@ -531,5 +558,78 @@ func TestExecuteAcceptsAnArmErrorOnlyWhenTheLimbIsWithinTolerance(t *testing.T) 
 	}
 	if err := result(4.0); err == nil || !strings.Contains(err.Error(), "did not converge") {
 		t.Errorf("4 degrees short: err = %v, want the arm's error", err)
+	}
+}
+
+// Review finding 7: a limb that passes through the target without stopping is not there yet.
+func TestExecuteDoesNotAcceptALimbStillMovingInsideTheTolerance(t *testing.T) {
+	clock := &fakeClock{}
+	limb := newFakeLimb(1)
+	release := make(chan struct{})
+	limb.onPath = func(ctx context.Context, path [][]referenceframe.Input) error {
+		arrive(limb, path, 0)
+		limb.mu.Lock()
+		limb.drift = 0.2 // every read finds it 0.2 degrees from the last: inside the tolerance, never still
+		limb.mu.Unlock()
+		select {
+		case <-release:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	var notes int
+	obs := &Observer{Note: func(string, int, float64, string) { notes++ }}
+	steps := []Step{{Label: "a", Joints: map[string][]float64{RoleHead: {30}}}}
+	done := make(chan error, 1)
+	go func() {
+		done <- Execute(context.Background(), Hardware{Limbs: map[string]Limb{RoleHead: limb}}, steps, testPace(clock), obs)
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("Execute returned (%v) while the limb was still moving", err)
+	case <-time.After(150 * time.Millisecond):
+	}
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if notes != 0 {
+		t.Errorf("%d moves accepted on the service's tolerance, want none", notes)
+	}
+}
+
+// Review nit 1: a limb exactly on target has no "joint 0".
+func TestANoteNamesARealJointWhenTheLimbIsExactlyOnTarget(t *testing.T) {
+	clock := &fakeClock{}
+	limb := newFakeLimb(2)
+	limb.onPath = func(ctx context.Context, path [][]referenceframe.Input) error {
+		arrive(limb, path, 0)
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	joint := -1
+	obs := &Observer{Note: func(_ string, j int, _ float64, _ string) { joint = j }}
+	steps := []Step{{Label: "a", Joints: map[string][]float64{RoleHead: {10, 20}}}}
+	if err := Execute(context.Background(), Hardware{Limbs: map[string]Limb{RoleHead: limb}}, steps, testPace(clock), obs); err != nil {
+		t.Fatal(err)
+	}
+	if joint < 1 || joint > 2 {
+		t.Errorf("note names joint %d; joints are numbered from 1", joint)
+	}
+}
+
+func TestExecuteRecordsWhereAProbedJointStarted(t *testing.T) {
+	clock := &fakeClock{}
+	limb := newFakeLimb(2)
+	limb.pos = []float64{0, 12}
+	var got []ProbeResult
+	obs := &Observer{Probe: func(r ProbeResult) { got = append(got, r) }}
+	steps := []Step{{Label: "a", Joints: map[string][]float64{RoleTorso: {0, -30}}, Probe: &Probe{Role: RoleTorso, Joint: 1, End: "min"}}}
+	if err := Execute(context.Background(), Hardware{Limbs: map[string]Limb{RoleTorso: limb}}, steps, testPace(clock), obs); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || !near(got[0].StartDeg, 12) {
+		t.Errorf("probe = %+v, want StartDeg 12", got)
 	}
 }

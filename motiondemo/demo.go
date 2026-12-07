@@ -46,6 +46,7 @@ type Settings struct {
 	DefaultMargin     float64
 	Strafe            bool
 	StrafeLeadSec     float64
+	StopTimeout       time.Duration // how long stop waits for each component\'s Stop
 	DriveDistanceMm   float64
 	DriveAngleDeg     float64
 	Now               func() time.Time
@@ -59,7 +60,7 @@ func DefaultSettings() Settings {
 		MaxJointDegS: 100, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50, ReachToleranceDeg: 2.5,
 		DefaultSpeed: 0.5, DefaultMargin: 0.05,
 		MinClearanceMm: 300, TorsoTopMm: 750, FloorZMm: -40,
-		Strafe: true, StrafeLeadSec: 0.8, DriveDistanceMm: 500, DriveAngleDeg: 90,
+		Strafe: true, StrafeLeadSec: 0.8, StopTimeout: 5 * time.Second, DriveDistanceMm: 500, DriveAngleDeg: 90,
 		Now: time.Now, Sleep: RealSleep,
 	}
 }
@@ -72,13 +73,18 @@ type Demo struct {
 
 	opMu sync.Mutex // serializes run, home, stop and Close
 
-	mu     sync.Mutex // guards everything below
-	seq    int
-	state  string // idle, running, done, stopped, failed
-	run    runState
-	cancel context.CancelFunc
-	done   chan struct{}
-	moved  map[string]bool
+	mu    sync.Mutex // guards everything below
+	seq   int
+	state string // idle, running, done, done_with_warnings, stopped, failed, error
+	// stopGen counts stop commands; a run that was being prepared when one
+	// arrived does not start. preparing holds the cancel of each such run.
+	stopGen   int
+	prepSeq   int
+	preparing map[int]context.CancelFunc
+	run       runState
+	cancel    context.CancelFunc
+	done      chan struct{}
+	moved     map[string]bool
 }
 
 // acceptance counts the moves of one joint the service accepted on its own
@@ -110,7 +116,7 @@ type runState struct {
 
 // NewDemo returns a Demo for the hardware. It moves nothing.
 func NewDemo(hw Hardware, settings Settings) *Demo {
-	return &Demo{hw: hw, settings: settings, state: "idle", moved: map[string]bool{}}
+	return &Demo{hw: hw, settings: settings, state: "idle", moved: map[string]bool{}, preparing: map[int]context.CancelFunc{}}
 }
 
 // Do answers one DoCommand. Every command returns promptly: run and home
@@ -243,17 +249,41 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 		return nil, err
 	}
 
-	d.opMu.Lock()
-	defer d.opMu.Unlock()
+	// Reading the machine and planning happen without the operation lock, so a
+	// stop never waits behind them. A stop that arrives meanwhile cancels the
+	// reads and keeps this run from starting.
+	prepCtx, prepCancel := context.WithCancel(ctx)
 	d.mu.Lock()
+	gen := d.stopGen
+	d.prepSeq++
+	token := d.prepSeq
+	d.preparing[token] = prepCancel
 	running, current := d.state == "running", d.run.routine
 	d.mu.Unlock()
+	defer func() {
+		d.mu.Lock()
+		delete(d.preparing, token)
+		d.mu.Unlock()
+		prepCancel()
+	}()
+	stopArrived := func() bool {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		return d.stopGen != gen
+	}
+	errStopped := fmt.Errorf("a stop arrived while routine %s was being prepared; nothing was started", routine)
+	busy := func(current string) error {
+		return fmt.Errorf(`routine %s is running; send {"command": "stop"} first, or {"command": "status"} to follow it`, current)
+	}
 	if running && !preempt {
-		return nil, fmt.Errorf(`routine %s is running; send {"command": "stop"} first, or {"command": "status"} to follow it`, current)
+		return nil, busy(current)
 	}
 
-	robot, err := d.robot(ctx)
+	robot, err := d.robot(prepCtx)
 	if err != nil {
+		if stopArrived() {
+			return nil, errStopped
+		}
 		return nil, err
 	}
 	steps, skipped, err := Plan(routine, robot, margin)
@@ -264,9 +294,24 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 		}
 		return nil, err
 	}
-	floor, err := d.floorCheck(ctx, steps)
+	floor, err := d.floorCheck(prepCtx, steps)
 	if err != nil {
+		if stopArrived() {
+			return nil, errStopped
+		}
 		return nil, err
+	}
+
+	d.opMu.Lock()
+	defer d.opMu.Unlock()
+	if stopArrived() {
+		return nil, errStopped
+	}
+	d.mu.Lock()
+	running, current = d.state == "running", d.run.routine
+	d.mu.Unlock()
+	if running && !preempt {
+		return nil, busy(current)
 	}
 	if running {
 		d.halt()
@@ -330,32 +375,49 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 	go func() {
 		defer close(done)
 		defer cancel()
-		err := Execute(runCtx, d.hw, steps, pace, obs)
+		err := func() (err error) {
+			defer func() {
+				if r := recover(); r != nil {
+					err = &PanicError{Value: fmt.Sprint(r)}
+				}
+			}()
+			return Execute(runCtx, d.hw, steps, pace, obs)
+		}()
+		var notStopped []stopFailure
 		if err != nil && !errors.Is(err, context.Canceled) {
-			d.stopMoved() // a failed move leaves nothing running
+			_, notStopped = d.stopMoved() // a failed move leaves nothing running
 		}
 		d.mu.Lock()
 		defer d.mu.Unlock()
 		d.run.ended = d.settings.Now()
+		var panicked *PanicError
 		switch {
 		case err == nil:
 			d.state, d.run.completed = "done", len(steps)
+			if len(d.warnings()) > 0 {
+				d.state = "done_with_warnings"
+			}
 		case errors.Is(err, context.Canceled):
 			d.state = "stopped"
+		case errors.As(err, &panicked):
+			d.state, d.run.lastError = "error", err.Error()
 		default:
 			d.state, d.run.lastError = "failed", err.Error()
+		}
+		for _, f := range notStopped {
+			d.run.lastError += fmt.Sprintf("; %s did not stop: %s", f.name, f.err)
 		}
 	}()
 
 	return map[string]interface{}{
 		"run_id": id, "routine": routine, "steps": float64(len(steps)),
-		"speed": speed, "margin": margin, "skipped": toList(skipped),
+		"speed": speed, "margin": margin, "skipped": toList(skipped), "floor_check": floor,
 	}, nil
 }
 
 // halt cancels the running routine, waits for it to end, and stops what it
 // moved. The caller holds opMu.
-func (d *Demo) halt() []string {
+func (d *Demo) halt() ([]string, []stopFailure) {
 	d.mu.Lock()
 	cancel, done := d.cancel, d.done
 	d.mu.Unlock()
@@ -366,41 +428,105 @@ func (d *Demo) halt() []string {
 	return d.stopMoved()
 }
 
-// stopMoved calls Stop on every component the current run has moved and
-// returns their names.
-func (d *Demo) stopMoved() []string {
+// stopFailure is a component whose Stop returned an error or did not answer.
+type stopFailure struct {
+	name string
+	err  string
+}
+
+// stopMoved calls Stop on every component the current run has moved, all at
+// once and each with its own time limit, and returns the names of those that
+// stopped and of those that did not.
+func (d *Demo) stopMoved() ([]string, []stopFailure) {
 	d.mu.Lock()
 	roles := sortedKeys(d.moved)
 	d.mu.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	names := []string{}
+	limit := d.settings.StopTimeout
+	type outcome struct {
+		name string
+		err  error
+	}
+	results := make(chan outcome, len(roles))
+	calls := 0
 	for _, role := range roles {
+		var stop func(context.Context, map[string]interface{}) error
 		switch {
 		case role == RoleBase && d.hw.Base != nil:
-			_ = d.hw.Base.Stop(ctx, nil)
+			stop = d.hw.Base.Stop
 		case d.hw.Limbs[role] != nil:
-			_ = d.hw.Limbs[role].Stop(ctx, nil)
+			stop = d.hw.Limbs[role].Stop
 		case d.hw.Grippers[role] != nil:
-			_ = d.hw.Grippers[role].Stop(ctx, nil)
+			stop = d.hw.Grippers[role].Stop
 		default:
 			continue
 		}
-		names = append(names, d.settings.Names[role])
+		calls++
+		name := d.settings.Names[role]
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), limit)
+			defer cancel()
+			answered := make(chan error, 1)
+			go func() {
+				defer func() {
+					if r := recover(); r != nil {
+						answered <- fmt.Errorf("panic: %v", r)
+					}
+				}()
+				answered <- stop(ctx, nil)
+			}()
+			select {
+			case err := <-answered:
+				if err != nil && ctx.Err() != nil {
+					err = fmt.Errorf("Stop did not answer within %v", limit)
+				}
+				results <- outcome{name, err}
+			case <-ctx.Done():
+				results <- outcome{name, fmt.Errorf("Stop did not answer within %v", limit)}
+			}
+		}()
 	}
-	sort.Strings(names)
-	return names
+	stopped, failed := []string{}, []stopFailure{}
+	for i := 0; i < calls; i++ {
+		r := <-results
+		if r.err != nil {
+			failed = append(failed, stopFailure{r.name, r.err.Error()})
+		} else {
+			stopped = append(stopped, r.name)
+		}
+	}
+	sort.Strings(stopped)
+	sort.Slice(failed, func(i, j int) bool { return failed[i].name < failed[j].name })
+	return stopped, failed
 }
 
+// stop cancels any run being prepared, ends the running routine, and calls
+// Stop on what it moved. stopped is true only if every Stop succeeded.
 func (d *Demo) stop() map[string]interface{} {
+	d.mu.Lock()
+	d.stopGen++
+	for _, cancel := range d.preparing {
+		cancel()
+	}
+	d.mu.Unlock()
+
 	d.opMu.Lock()
 	defer d.opMu.Unlock()
-	names := d.halt()
-	return map[string]interface{}{"stopped": true, "components": toList(names)}
+	stopped, failed := d.halt()
+	notStopped := []interface{}{}
+	for _, f := range failed {
+		notStopped = append(notStopped, map[string]interface{}{"component": f.name, "error": f.err})
+	}
+	return map[string]interface{}{"stopped": len(failed) == 0, "components": toList(stopped), "failed": notStopped}
 }
 
 // Close stops a running routine and the components it moved.
 func (d *Demo) Close() {
+	d.mu.Lock()
+	d.stopGen++
+	for _, cancel := range d.preparing {
+		cancel()
+	}
+	d.mu.Unlock()
 	d.opMu.Lock()
 	defer d.opMu.Unlock()
 	d.mu.Lock()
@@ -451,12 +577,14 @@ func (d *Demo) status() map[string]interface{} {
 			note = fmt.Sprintf("limited by sweep_deg: this joint sweeps %g to %g deg alone", r.Window.Min, r.Window.Max)
 		}
 		report = append(report, map[string]interface{}{
-			"note": note,
-			"limb": r.Role, "joint": float64(r.Joint + 1), "end": r.End,
+			"short": d.short(r),
+			"note":  note,
+			"limb":  r.Role, "joint": float64(r.Joint + 1), "end": r.End,
 			"target_deg": r.TargetDeg, "reached_deg": r.ReachedDeg,
 		})
 	}
 	out["report"] = report
+	out["warnings"] = toList(d.warnings())
 	notes := []interface{}{}
 	for _, key := range run.noteKeys {
 		role, why, _ := strings.Cut(key, ": ")
@@ -478,6 +606,82 @@ func (e *MissingRoleError) Error() string {
 	return fmt.Sprintf("routine %s needs %s, which this machine does not have", e.Routine, e.Role)
 }
 
+// short says a swept joint did not get where it was sent: it ended more than
+// the reach tolerance from its target, or covered less than half the way.
+func (d *Demo) short(r ProbeResult) bool {
+	planned, travelled := math.Abs(r.TargetDeg-r.StartDeg), math.Abs(r.ReachedDeg-r.StartDeg)
+	return math.Abs(r.ReachedDeg-r.TargetDeg) > d.settings.ReachToleranceDeg ||
+		(planned > stillDeg && travelled < planned/2)
+}
+
+// warnings lists the short rows of the current run's report. The caller holds mu.
+func (d *Demo) warnings() []string {
+	out := []string{}
+	for _, r := range d.run.report {
+		if d.short(r) {
+			out = append(out, fmt.Sprintf(
+				"%s joint %d %s: short. Target %.1f deg, reached %.1f deg (%.1f deg off), from %.1f deg",
+				r.Role, r.Joint+1, r.End, r.TargetDeg, r.ReachedDeg, math.Abs(r.ReachedDeg-r.TargetDeg), r.StartDeg))
+		}
+	}
+	return out
+}
+
+// squatReach is how far, in degrees per joint, a torso target may be from the
+// built-in squat and still count as that squat when the floor check cannot run.
+const squatReach = 1.5
+
+// safeWithoutCheck is the gate for a torso that serves no kinematics, so that
+// the floor check cannot run. It lets the torso go only where it has been on
+// the simulated robot: inside the model listing's sweep windows, or along the
+// built-in squat (home, squat, squat_hip, home).
+func (d *Demo) safeWithoutCheck(steps []Step) (string, error) {
+	var windows []*Limit
+	if d.settings.Listing != nil {
+		windows = d.settings.Listing.Sweep[RoleTorso]
+	}
+	if windows == nil {
+		return "skipped (no kinematics, and no measured-safe windows for this robot)", nil
+	}
+	squat, hips := defaultPoses["squat"][RoleTorso], defaultPoses["squat_hip"][RoleTorso]
+	home := make([]float64, len(squat))
+	onSquat := func(target []float64) bool {
+		if len(target) != len(squat) {
+			return false
+		}
+		for _, leg := range [][2][]float64{{home, squat}, {squat, hips}, {hips, home}} {
+			for k := 0; k <= 200; k++ {
+				worst := 0.0
+				for j := range target {
+					at := leg[0][j] + float64(k)/200*(leg[1][j]-leg[0][j])
+					worst = math.Max(worst, math.Abs(target[j]-at))
+				}
+				if worst <= squatReach {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	for i, step := range steps {
+		target, moves := step.Joints[RoleTorso]
+		if !moves || onSquat(target) {
+			continue
+		}
+		for j, w := range windows {
+			if w == nil || j >= len(target) || (target[j] >= w.Min-0.01 && target[j] <= w.Max+0.01) {
+				continue
+			}
+			return "", fmt.Errorf(
+				"the floor check cannot run (the torso serves no kinematics), and step %d (%s) takes torso joint %d to %.1f deg: "+
+					"outside %g to %g, the range this joint was held at alone on the simulated robot, and not the built-in squat. "+
+					"Refused. Set min_clearance_mm to 0 to run without the check",
+				i+1, step.Label, j+1, target[j], w.Min, w.Max)
+		}
+	}
+	return "skipped (no kinematics), plan within safe windows", nil
+}
+
 // floorSamples is how many points of each torso move the floor check tests.
 const floorSamples = 8
 
@@ -496,7 +700,8 @@ func (d *Demo) torsoClearance(model referenceframe.Model, deg []float64) (float6
 // floorCheck refuses a plan that would bring the torso within MinClearanceMm
 // of the floor at any point of any step. It walks the torso through the steps
 // with the torso's own kinematic model, from where the torso is now. It
-// returns "passed", "off", or "skipped: <why>".
+// returns "passed", "off", or "skipped (<why>)". When the torso serves no
+// kinematics it falls back to safeWithoutCheck.
 func (d *Demo) floorCheck(ctx context.Context, steps []Step) (string, error) {
 	if d.settings.MinClearanceMm <= 0 {
 		return "off", nil
@@ -507,7 +712,7 @@ func (d *Demo) floorCheck(ctx context.Context, steps []Step) (string, error) {
 	}
 	model, err := torso.Kinematics(ctx)
 	if err != nil || model == nil {
-		return "skipped: the torso serves no kinematics", nil
+		return d.safeWithoutCheck(steps)
 	}
 	now, err := torso.JointPositions(ctx, nil)
 	if err != nil {

@@ -60,7 +60,7 @@ type Config struct {
 	MaxJointDegS float64 `json:"max_joint_deg_s,omitempty"`
 	// ReachToleranceDeg is how close to its target the service accepts a
 	// limb that has stopped moving while the arm has not reported the move
-	// done. Default 1.5.
+	// done. Default 2.5.
 	ReachToleranceDeg float64 `json:"reach_tolerance_deg,omitempty"`
 	// WaypointHz is the rate the arms stream MoveThroughJointPositions
 	// waypoints to their drives. Default 50, the isaac-sim arm's.

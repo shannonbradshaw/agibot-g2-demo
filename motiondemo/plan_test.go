@@ -471,3 +471,31 @@ func TestUnknownRoutineAndBadMargin(t *testing.T) {
 		}
 	}
 }
+
+// Review finding 3: a window cannot send a joint outside its limits or its margin.
+func TestSweepWindowsAreCutToTheJointLimitsAndMargin(t *testing.T) {
+	r := testRobot() // torso joint 1 spans -100..100
+	r.Sweep = map[string][]*Limit{RoleTorso: {{Min: -500, Max: 95}, nil}}
+	steps := mustPlan(t, "range-of-motion", r, 0.1)
+	var ends []float64
+	for _, s := range steps {
+		if s.Probe != nil && s.Probe.Role == RoleTorso && s.Probe.Joint == 0 {
+			ends = append(ends, s.Joints[RoleTorso][0])
+		}
+	}
+	// the window's low end is far outside the limits and its high end is inside the margin: the margin rules both
+	if len(ends) != 2 || !near(ends[0], -80) || !near(ends[1], 80) {
+		t.Errorf("sweep ends = %v, want [-80 80]", ends)
+	}
+	// a window that misses the joint's range altogether is a config error, not a move to its edge
+	r.Sweep = map[string][]*Limit{RoleTorso: {{Min: 150, Max: 200}, nil}}
+	_, _, err := Plan("range-of-motion", r, 0.1)
+	if err == nil {
+		t.Fatal("a window of 150 to 200 on a joint that spans -100 to 100: want an error")
+	}
+	for _, want := range []string{"sweep_deg.torso", "joint 1", "150", "-100"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
+	}
+}
