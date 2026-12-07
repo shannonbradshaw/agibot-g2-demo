@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"math"
-	"sort"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/golang/geo/r3"
+	"go.viam.com/rdk/components/arm"
 	"go.viam.com/rdk/referenceframe"
 )
 
@@ -39,17 +39,17 @@ func (c *fakeClock) Sleep(ctx context.Context, d time.Duration) error {
 // fakeLimb is an arm-like component that reaches every target at once and
 // records it.
 type fakeLimb struct {
-	mu        sync.Mutex
-	pos       []float64   // degrees
-	moves     [][]float64 // degrees
-	stops     int
-	limits    []Limit // served as kinematics when set
-	kinErr    error
-	onMove    func(ctx context.Context, n int) error // n counts moves from 1
-	shortBy   float64                                // stop this many degrees short of each target
-	log       *eventLog
-	name      string
-	moveDelay time.Duration
+	mu      sync.Mutex
+	pos     []float64   // degrees
+	moves   [][]float64 // every waypoint received, degrees
+	paths   []int       // waypoints per call
+	options []*arm.MoveOptions
+	calls   int
+	stops   int
+	limits  []Limit // served as kinematics when set
+	kinErr  error
+	onMove  func(ctx context.Context, n int) error // n counts calls from 1
+	shortBy float64                                // stop this many degrees short of each target
 }
 
 func newFakeLimb(dof int) *fakeLimb { return &fakeLimb{pos: make([]float64, dof)} }
@@ -64,9 +64,12 @@ func (f *fakeLimb) JointPositions(context.Context, map[string]interface{}) ([]re
 	return out, nil
 }
 
-func (f *fakeLimb) MoveToJointPositions(ctx context.Context, p []referenceframe.Input, _ map[string]interface{}) error {
+func (f *fakeLimb) MoveThroughJointPositions(
+	ctx context.Context, path [][]referenceframe.Input, options *arm.MoveOptions, _ map[string]interface{},
+) error {
 	f.mu.Lock()
-	n := len(f.moves) + 1
+	f.calls++
+	n := f.calls
 	hook := f.onMove
 	f.mu.Unlock()
 	if hook != nil {
@@ -76,16 +79,19 @@ func (f *fakeLimb) MoveToJointPositions(ctx context.Context, p []referenceframe.
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	deg := make([]float64, len(p))
-	for i, v := range p {
-		deg[i] = v * 180 / math.Pi
+	f.options = append(f.options, options)
+	f.paths = append(f.paths, len(path))
+	for _, p := range path {
+		deg := make([]float64, len(p))
+		for i, v := range p {
+			deg[i] = v * 180 / math.Pi
+		}
+		f.moves = append(f.moves, deg)
+		f.pos = make([]float64, len(deg))
+		for i, v := range deg {
+			f.pos[i] = v - f.shortBy
+		}
 	}
-	f.moves = append(f.moves, deg)
-	f.pos = make([]float64, len(deg))
-	for i, v := range deg {
-		f.pos[i] = v - f.shortBy
-	}
-	f.log.add(f.name + " move")
 	return nil
 }
 
@@ -118,27 +124,13 @@ func (f *fakeLimb) Stop(context.Context, map[string]interface{}) error {
 func (f *fakeLimb) moveCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return len(f.moves)
+	return f.calls
 }
 
 func (f *fakeLimb) stopCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.stops
-}
-
-type eventLog struct {
-	mu     sync.Mutex
-	events []string
-}
-
-func (l *eventLog) add(e string) {
-	if l == nil {
-		return
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.events = append(l.events, e)
 }
 
 type fakeGripper struct {
@@ -205,20 +197,24 @@ func (b *fakeBase) Stop(context.Context, map[string]interface{}) error {
 }
 
 func testPace(clock *fakeClock) Pace {
-	return Pace{Speed: 0.5, MaxJointDegS: 60, TickHz: 10, MaxBaseMmS: 300, MaxBaseDegS: 40, Now: clock.Now, Sleep: clock.Sleep}
+	return Pace{Speed: 0.5, MaxJointDegS: 60, WaypointHz: 10, MaxBaseMmS: 300, MaxBaseDegS: 40, Now: clock.Now, Sleep: clock.Sleep}
 }
 
-func TestExecutePacesAJointMoveAtTheAskedSpeed(t *testing.T) {
+func TestExecuteSendsAJointMoveAsOneCallWithWaypointsSpacedForTheAskedSpeed(t *testing.T) {
 	clock := &fakeClock{}
 	limb := newFakeLimb(2)
 	hw := Hardware{Limbs: map[string]Limb{RoleTorso: limb}}
 	steps := []Step{{Label: "a", Joints: map[string][]float64{RoleTorso: {90, -45}}}}
-	start := clock.Now()
 	if err := Execute(context.Background(), hw, steps, testPace(clock), nil); err != nil {
 		t.Fatal(err)
 	}
-	// 90 degrees at 0.5 x 60 deg/s is 3 s: 30 waypoints at 10 Hz, 3 degrees apart on the
-	// joint that moves furthest, and the other joint arrives at the same time
+	// Found on the sandbox: one MoveToJointPositions per waypoint took 0.6 s each, because the
+	// arm waits to settle on every one. A move is one call; the arm streams the waypoints.
+	if limb.calls != 1 {
+		t.Fatalf("%d calls to the arm, want 1", limb.calls)
+	}
+	// 90 degrees at 0.5 x 60 deg/s, for an arm that streams 10 waypoints a second: 30 waypoints,
+	// 3 degrees apart on the joint that moves furthest; the other joint arrives at the same time
 	if len(limb.moves) != 30 {
 		t.Fatalf("%d waypoints, want 30", len(limb.moves))
 	}
@@ -232,12 +228,13 @@ func TestExecutePacesAJointMoveAtTheAskedSpeed(t *testing.T) {
 	if !near(prev[0], 90) || !near(prev[1], -45) {
 		t.Errorf("last waypoint = %v, want the target exactly", prev)
 	}
-	if got := clock.Now().Sub(start); got != 3*time.Second {
-		t.Errorf("took %v of paced time, want 3s", got)
+	// an arm that honors a velocity limit gets the same speed that way
+	if o := limb.options[0]; o == nil || !near(o.MaxVelRads, 30*math.Pi/180) {
+		t.Errorf("options = %+v, want MaxVelRads for 30 deg/s", o)
 	}
 }
 
-func TestExecuteSpeedScalesTheStepSize(t *testing.T) {
+func TestExecuteSpeedScalesTheWaypointSpacing(t *testing.T) {
 	count := func(speed float64) int {
 		clock := &fakeClock{}
 		limb := newFakeLimb(1)
@@ -254,7 +251,7 @@ func TestExecuteSpeedScalesTheStepSize(t *testing.T) {
 	}
 }
 
-func TestExecuteSendsOneMoveWhenAlreadyAtTheTarget(t *testing.T) {
+func TestExecuteSendsOneWaypointWhenAlreadyAtTheTarget(t *testing.T) {
 	clock := &fakeClock{}
 	limb := newFakeLimb(1)
 	steps := []Step{{Label: "a", Joints: map[string][]float64{RoleHead: {0}}}}
@@ -262,30 +259,35 @@ func TestExecuteSendsOneMoveWhenAlreadyAtTheTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(limb.moves) != 1 {
-		t.Errorf("%d moves, want 1", len(limb.moves))
+		t.Errorf("%d waypoints, want 1", len(limb.moves))
 	}
 }
 
 func TestExecuteMovesLimbsOfOneStepTogether(t *testing.T) {
 	clock := &fakeClock{}
-	log := &eventLog{}
 	left, right := newFakeLimb(1), newFakeLimb(1)
-	left.name, left.log, right.name, right.log = "left", log, "right", log
+	// each arm's move returns only once the other's has begun: a serial executor would hang
+	leftIn, rightIn := make(chan struct{}), make(chan struct{})
+	meet := func(mine, other chan struct{}) func(context.Context, int) error {
+		return func(context.Context, int) error {
+			close(mine)
+			select {
+			case <-other:
+				return nil
+			case <-time.After(5 * time.Second):
+				return errors.New("the other arm never started")
+			}
+		}
+	}
+	left.onMove, right.onMove = meet(leftIn, rightIn), meet(rightIn, leftIn)
 	hw := Hardware{Limbs: map[string]Limb{RoleLeftArm: left, RoleRightArm: right}}
 	steps := []Step{{Label: "a", Joints: map[string][]float64{RoleLeftArm: {30}, RoleRightArm: {-15}}}}
 	if err := Execute(context.Background(), hw, steps, testPace(clock), nil); err != nil {
 		t.Fatal(err)
 	}
+	// the same number of waypoints, so two arms streaming at the same rate arrive together
 	if len(left.moves) != 10 || len(right.moves) != 10 {
 		t.Fatalf("waypoints = %d and %d, want 10 each", len(left.moves), len(right.moves))
-	}
-	// interleaved tick by tick: never two ticks of one arm before the other's
-	for i := 0; i < len(log.events); i += 2 {
-		pair := []string{log.events[i], log.events[i+1]}
-		sort.Strings(pair)
-		if pair[0] != "left move" || pair[1] != "right move" {
-			t.Fatalf("tick %d moved %v", i/2, pair)
-		}
 	}
 }
 
@@ -350,12 +352,13 @@ func TestExecuteStopsAtTheFirstError(t *testing.T) {
 	clock := &fakeClock{}
 	limb := newFakeLimb(1)
 	limb.onMove = func(_ context.Context, n int) error {
-		if n == 3 {
+		if n == 2 {
 			return errors.New("arm torso did not reach target within 30.0s")
 		}
 		return nil
 	}
 	steps := []Step{
+		{Label: "first", Joints: map[string][]float64{RoleTorso: {10}}},
 		{Label: "lean", Joints: map[string][]float64{RoleTorso: {30}}},
 		{Label: "never", Joints: map[string][]float64{RoleTorso: {0}}},
 	}
@@ -363,8 +366,8 @@ func TestExecuteStopsAtTheFirstError(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "did not reach target") || !strings.Contains(err.Error(), "lean") {
 		t.Fatalf("err = %v, want the arm's error with the step's label", err)
 	}
-	if len(limb.moves) != 2 {
-		t.Errorf("%d moves after the failure, want none", len(limb.moves)-2)
+	if limb.calls != 2 {
+		t.Errorf("%d calls after the failure, want none", limb.calls-2)
 	}
 }
 
@@ -372,19 +375,20 @@ func TestExecuteStopsWhenCancelled(t *testing.T) {
 	clock := &fakeClock{}
 	limb := newFakeLimb(1)
 	ctx, cancel := context.WithCancel(context.Background())
-	limb.onMove = func(_ context.Context, n int) error {
-		if n == 4 {
-			cancel()
-		}
-		return nil
+	limb.onMove = func(ctx context.Context, n int) error {
+		cancel()
+		return ctx.Err()
 	}
-	steps := []Step{{Label: "a", Joints: map[string][]float64{RoleTorso: {60}}}}
+	steps := []Step{
+		{Label: "a", Joints: map[string][]float64{RoleTorso: {60}}},
+		{Label: "b", Joints: map[string][]float64{RoleTorso: {0}}},
+	}
 	err := Execute(ctx, Hardware{Limbs: map[string]Limb{RoleTorso: limb}}, steps, testPace(clock), nil)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want context.Canceled", err)
 	}
-	if len(limb.moves) != 4 {
-		t.Errorf("%d moves, want 4: none after the cancel", len(limb.moves))
+	if limb.calls != 1 {
+		t.Errorf("%d calls, want 1: none after the cancel", limb.calls)
 	}
 }
 

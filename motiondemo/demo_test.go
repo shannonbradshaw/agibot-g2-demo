@@ -182,26 +182,20 @@ func TestRunUsesSpeedAndMarginFromTheCommandAndDefaultsOtherwise(t *testing.T) {
 		if status := r.wait(t); status["state"] != "done" {
 			t.Fatalf("status = %v", status)
 		}
-		moves := r.limbs[RoleHead].moves
-		// the first move is the opening home step (already there); count up to the first peak
-		peak := 0.0
-		n := 0
-		for i, m := range moves[1:] {
-			if m[0] < peak {
-				break
-			}
-			peak, n = m[0], i+1
-		}
-		return n, peak
+		head := r.limbs[RoleHead]
+		// call 1 is the opening home step; call 2 is look left
+		n := head.paths[1]
+		return n, head.moves[head.paths[0]+n-1][0]
 	}
-	// defaults: speed 0.5 of 40 deg/s at 10 Hz is 2 degrees a tick; margin 0.05 of 80 leaves 36
-	if n, peak := waypoints(run("look-around")); n != 18 || !near(peak, 36) {
-		t.Errorf("defaults: %d waypoints to %v, want 18 to 36", n, peak)
+	// defaults: speed 0.5 of 40 deg/s for an arm streaming at 50 Hz is 0.4 degrees a waypoint;
+	// margin 0.05 of 80 leaves 36
+	if n, peak := waypoints(run("look-around")); n != 90 || !near(peak, 36) {
+		t.Errorf("defaults: %d waypoints to %v, want 90 to 36", n, peak)
 	}
 	cmd := run("look-around")
 	cmd["speed"], cmd["margin"] = 1.0, 0.25
-	if n, peak := waypoints(cmd); n != 5 || !near(peak, 20) {
-		t.Errorf("speed 1, margin 0.25: %d waypoints to %v, want 5 to 20", n, peak)
+	if n, peak := waypoints(cmd); n != 25 || !near(peak, 20) {
+		t.Errorf("speed 1, margin 0.25: %d waypoints to %v, want 25 to 20", n, peak)
 	}
 }
 
@@ -316,7 +310,7 @@ func TestStopOnlyStopsWhatTheRunMoved(t *testing.T) {
 func TestAFailedMoveEndsTheRunStopsTheComponentsAndShowsInStatus(t *testing.T) {
 	r := newRig(t, nil)
 	r.limbs[RoleTorso].onMove = func(_ context.Context, n int) error {
-		if n == 3 {
+		if n == 2 {
 			return errors.New("arm torso did not reach target within 30.0s (stuck joints: j2: at 3.1 want 30.0)")
 		}
 		return nil

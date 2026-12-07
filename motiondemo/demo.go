@@ -30,7 +30,7 @@ type Settings struct {
 	MaxJointDegS    float64                         // joint speed at speed 1
 	MaxBaseMmS      float64                         // base speed at speed 1
 	MaxBaseDegS     float64                         // base turn rate at speed 1
-	TickHz          float64                         // joint waypoints per second
+	WaypointHz      float64                         // rate the arm streams waypoints at
 	DefaultSpeed    float64
 	DefaultMargin   float64
 	Strafe          bool
@@ -44,7 +44,7 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		Names:        DefaultNames(),
-		MaxJointDegS: 40, MaxBaseMmS: 300, MaxBaseDegS: 45, TickHz: 10,
+		MaxJointDegS: 40, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50,
 		DefaultSpeed: 0.5, DefaultMargin: 0.05,
 		Strafe: true, DriveDistanceMm: 500, DriveAngleDeg: 90,
 		Now: time.Now, Sleep: RealSleep,
@@ -264,7 +264,7 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 	d.mu.Unlock()
 
 	pace := Pace{
-		Speed: speed, MaxJointDegS: d.settings.MaxJointDegS, TickHz: d.settings.TickHz,
+		Speed: speed, MaxJointDegS: d.settings.MaxJointDegS, WaypointHz: d.settings.WaypointHz,
 		MaxBaseMmS: d.settings.MaxBaseMmS, MaxBaseDegS: d.settings.MaxBaseDegS,
 		Now: d.settings.Now, Sleep: d.settings.Sleep,
 	}

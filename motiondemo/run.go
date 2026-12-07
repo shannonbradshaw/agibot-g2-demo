@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/golang/geo/r3"
+	"go.viam.com/rdk/components/arm"
 	"go.viam.com/rdk/referenceframe"
 )
 
@@ -16,7 +17,9 @@ import (
 // radians, as in the Viam arm API.
 type Limb interface {
 	JointPositions(ctx context.Context, extra map[string]interface{}) ([]referenceframe.Input, error)
-	MoveToJointPositions(ctx context.Context, positions []referenceframe.Input, extra map[string]interface{}) error
+	MoveThroughJointPositions(
+		ctx context.Context, positions [][]referenceframe.Input, options *arm.MoveOptions, extra map[string]interface{},
+	) error
 	Kinematics(ctx context.Context) (referenceframe.Model, error)
 	Stop(ctx context.Context, extra map[string]interface{}) error
 }
@@ -45,13 +48,16 @@ type Hardware struct {
 }
 
 // Pace sets how fast steps run. Speed (above 0, at most 1) scales the three
-// maximums. A joint move is sent as waypoints TickHz times a second, each a
-// small step toward the target, so the joint that travels furthest moves at
-// Speed x MaxJointDegS whatever the arm's own controller would do.
+// maximums. A joint move is one MoveThroughJointPositions call per limb, a
+// straight line in joint space cut into waypoints Speed x MaxJointDegS /
+// WaypointHz degrees apart on the joint that travels furthest. An arm that
+// streams waypoints to its drives at WaypointHz (viam-labs:isaac-sim does, at
+// 50 Hz) then moves at the asked speed. The same speed goes in the call's
+// MaxVelRads option for arms that plan their own timing.
 type Pace struct {
 	Speed        float64
 	MaxJointDegS float64
-	TickHz       float64
+	WaypointHz   float64
 	MaxBaseMmS   float64
 	MaxBaseDegS  float64
 	Now          func() time.Time
@@ -214,44 +220,37 @@ func moveJoints(ctx context.Context, hw Hardware, targets map[string][]float64, 
 			furthest = math.Max(furthest, math.Abs(targets[role][i]-v))
 		}
 	}
-	perTick := pace.Speed * pace.MaxJointDegS / pace.TickHz
-	ticks := int(math.Max(1, math.Ceil(furthest/perTick-1e-9)))
-	tick := time.Duration(float64(time.Second) / pace.TickHz)
-	began := pace.Now()
-	for k := 1; k <= ticks; k++ {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		fraction := float64(k) / float64(ticks)
-		var wg sync.WaitGroup
-		errs := make([]error, len(roles))
-		for r, role := range roles {
+	degS := pace.Speed * pace.MaxJointDegS
+	count := int(math.Max(1, math.Ceil(furthest/(degS/pace.WaypointHz)-1e-9)))
+	options := &arm.MoveOptions{MaxVelRads: degS * math.Pi / 180}
+	var wg sync.WaitGroup
+	errs := make([]error, len(roles))
+	for r, role := range roles {
+		path := make([][]referenceframe.Input, count)
+		for k := 1; k <= count; k++ {
+			fraction := float64(k) / float64(count)
 			waypoint := make([]float64, len(targets[role]))
 			for i, target := range targets[role] {
 				waypoint[i] = start[role][i] + fraction*(target-start[role][i])
 			}
-			if k == ticks {
+			if k == count {
 				copy(waypoint, targets[role]) // exactly the target, no rounding
 			}
-			moved(role)
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				if err := hw.Limbs[role].MoveToJointPositions(ctx, toRad(waypoint), nil); err != nil {
-					errs[r] = fmt.Errorf("%s: %w", role, err)
-				}
-			}()
+			path[k-1] = toRad(waypoint)
 		}
-		wg.Wait()
-		for _, err := range errs {
-			if err != nil {
-				return err
+		moved(role)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := hw.Limbs[role].MoveThroughJointPositions(ctx, path, options, nil); err != nil {
+				errs[r] = fmt.Errorf("%s: %w", role, err)
 			}
-		}
-		if wait := began.Add(time.Duration(k) * tick).Sub(pace.Now()); wait > 0 {
-			if err := pace.Sleep(ctx, wait); err != nil {
-				return err
-			}
+		}()
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
 		}
 	}
 	return nil

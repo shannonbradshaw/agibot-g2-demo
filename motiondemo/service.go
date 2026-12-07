@@ -44,7 +44,10 @@ type Config struct {
 	// kinematics. Default "g2_crsb_omnipicker"; "" for none.
 	ModelListing *string `json:"model_listing,omitempty"`
 
-	MaxJointDegS    float64  `json:"max_joint_deg_s,omitempty"`
+	MaxJointDegS float64 `json:"max_joint_deg_s,omitempty"`
+	// WaypointHz is the rate the arms stream MoveThroughJointPositions
+	// waypoints to their drives. Default 50, the isaac-sim arm's.
+	WaypointHz      float64  `json:"waypoint_hz,omitempty"`
 	MaxBaseMmS      float64  `json:"max_base_mm_s,omitempty"`
 	MaxBaseDegS     float64  `json:"max_base_deg_s,omitempty"`
 	DefaultSpeed    float64  `json:"default_speed,omitempty"`
@@ -136,6 +139,7 @@ func (c *Config) settings() (Settings, error) {
 		into  *float64
 	}{
 		"max_joint_deg_s":   {c.MaxJointDegS, &s.MaxJointDegS},
+		"waypoint_hz":       {c.WaypointHz, &s.WaypointHz},
 		"max_base_mm_s":     {c.MaxBaseMmS, &s.MaxBaseMmS},
 		"max_base_deg_s":    {c.MaxBaseDegS, &s.MaxBaseDegS},
 		"drive_distance_mm": {c.DriveDistanceMm, &s.DriveDistanceMm},

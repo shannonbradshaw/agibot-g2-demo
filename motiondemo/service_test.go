@@ -44,7 +44,7 @@ func TestAnEmptyConfigNamesTheFragmentsComponentsAsOptionalDependencies(t *testi
 	if s.Listing == nil || s.Listing.Name != "g2_crsb_omnipicker" {
 		t.Errorf("listing = %v, want the G2's by default", s.Listing)
 	}
-	if s.DefaultSpeed != 0.5 || s.DefaultMargin != 0.05 || s.MaxJointDegS != 40 || !s.Strafe {
+	if s.DefaultSpeed != 0.5 || s.DefaultMargin != 0.05 || s.MaxJointDegS != 40 || s.WaypointHz != 50 || !s.Strafe {
 		t.Errorf("defaults = %+v", s)
 	}
 }
@@ -55,7 +55,7 @@ func TestConfigRenamesAndTurnsOffRolesAndSetsEverythingElse(t *testing.T) {
 		"limits_deg": {"head": [[-10, 10], null, [-1, 20]]},
 		"home_deg": {"head": [1, 2, 3]},
 		"poses": {"bow": {"torso": [0, 0, 20, 0, 0]}},
-		"max_joint_deg_s": 25, "max_base_mm_s": 200, "max_base_deg_s": 30,
+		"max_joint_deg_s": 25, "waypoint_hz": 20, "max_base_mm_s": 200, "max_base_deg_s": 30,
 		"default_speed": 0.3, "default_margin": 0.1,
 		"base_strafe": false, "drive_distance_mm": 250, "drive_angle_deg": 45
 	}`)
@@ -81,7 +81,7 @@ func TestConfigRenamesAndTurnsOffRolesAndSetsEverythingElse(t *testing.T) {
 	if s.Home[RoleHead][2] != 3 || s.Poses["bow"][RoleTorso][2] != 20 {
 		t.Errorf("home = %v, poses = %v", s.Home, s.Poses)
 	}
-	if s.MaxJointDegS != 25 || s.MaxBaseMmS != 200 || s.MaxBaseDegS != 30 || s.DefaultSpeed != 0.3 ||
+	if s.MaxJointDegS != 25 || s.WaypointHz != 20 || s.MaxBaseMmS != 200 || s.MaxBaseDegS != 30 || s.DefaultSpeed != 0.3 ||
 		s.DefaultMargin != 0.1 || s.Strafe || s.DriveDistanceMm != 250 || s.DriveAngleDeg != 45 {
 		t.Errorf("settings = %+v", s)
 	}
@@ -115,8 +115,10 @@ func TestTheServiceBuildsWithTheComponentsThatExistAndAnswersDoCommands(t *testi
 	head.JointPositionsFunc = func(context.Context, map[string]interface{}) ([]referenceframe.Input, error) {
 		return pos, nil
 	}
-	head.MoveToJointPositionsFunc = func(_ context.Context, p []referenceframe.Input, _ map[string]interface{}) error {
-		pos = p
+	head.MoveThroughJointPositionsFunc = func(
+		_ context.Context, path [][]referenceframe.Input, _ *arm.MoveOptions, _ map[string]interface{},
+	) error {
+		pos = path[len(path)-1]
 		return nil
 	}
 	head.StopFunc = func(context.Context, map[string]interface{}) error { return nil }
