@@ -181,6 +181,7 @@ Every attribute is optional.
 | `default_speed` | 0.5 | `speed` when a command gives none |
 | `default_margin` | 0.05 | `margin` when a command gives none |
 | `base_strafe` | true | Whether `drive` strafes. Set false for a base that cannot move sideways |
+| `strafe_lead_s` | 0.8 | Extra time a strafe holds its velocity, for a swerve base's wheels to turn sideways before the base moves |
 | `drive_distance_mm` | 500 | How far `drive` goes forward and back; it strafes half of this |
 | `drive_angle_deg` | 90 | How far `drive` turns each way |
 | `min_clearance_mm` | 300 | The floor check's limit; 0 turns the check off |
@@ -191,7 +192,7 @@ The components are optional dependencies: the service builds on a machine that l
 
 ## Things to know
 
-- The Viam base API has no sideways move of a set distance. `drive` strafes by holding a sideways velocity for distance divided by speed and then stopping, so the base covers less than the asked distance while it gets up to speed.
+- The Viam base API has no sideways move of a set distance. `drive` strafes by holding a sideways velocity for distance divided by speed, plus `strafe_lead_s` for the wheels to turn sideways, and then stopping. The distance covered is approximate.
 - On the simulated G2 the base's heading drifted a few degrees over a `drive` (numbers in `evidence/live/README.md`). The service does not correct it.
 - `stop` and a failed move leave the limbs where they are. Send `home` to return.
 - The service has its own test for "the limb is there": every joint within `reach_tolerance_deg` of the target and still for 1.5 seconds. On the simulated G2 a shoulder joint settles 0.5 degrees off its target when the elbow is folded, just outside the isaac-sim arm's own tolerance, and the arm would fail the move after 30 seconds. The service accepts such a step and says so under `notes` in `status`.

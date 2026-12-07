@@ -216,7 +216,7 @@ func (b *fakeBase) Stop(context.Context, map[string]interface{}) error {
 }
 
 func testPace(clock *fakeClock) Pace {
-	return Pace{Speed: 0.5, MaxJointDegS: 60, WaypointHz: 10, MaxBaseMmS: 300, MaxBaseDegS: 40,
+	return Pace{Speed: 0.5, MaxJointDegS: 60, WaypointHz: 10, MaxBaseMmS: 300, MaxBaseDegS: 40, StrafeLeadSec: 0.5,
 		ReachToleranceDeg: 1.5, SettlePoll: 300 * time.Millisecond, Now: clock.Now, Sleep: clock.Sleep}
 }
 
@@ -358,13 +358,14 @@ func TestExecuteGrippersBaseAndPause(t *testing.T) {
 	if strings.Join(lg.calls, ",") != "grab" || strings.Join(rg.calls, ",") != "open" {
 		t.Errorf("gripper calls = %v, %v", lg.calls, rg.calls)
 	}
-	// speed 0.5: 150 mm/s and 20 deg/s; the strafe holds a sideways velocity for 300/150 = 2 s, then stops
+	// speed 0.5: 150 mm/s and 20 deg/s; the strafe holds a sideways velocity for 300/150 = 2 s plus
+	// the 0.5 s the wheels are given to turn sideways, then stops
 	want := "straight -400 at 150,spin -90 at 20,velocity x=-150 y=0 z=0,stop,stop"
 	if got := strings.Join(base.calls, ","); got != want {
 		t.Errorf("base calls = %s\nwant        %s", got, want)
 	}
-	if got := clock.Now().Sub(start); got != 3*time.Second {
-		t.Errorf("paced time = %v, want 2s of strafe and 1s of pause", got)
+	if got := clock.Now().Sub(start); got != 3500*time.Millisecond {
+		t.Errorf("paced time = %v, want 2.5s of strafe and 1s of pause", got)
 	}
 }
 

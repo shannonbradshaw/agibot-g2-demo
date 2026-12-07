@@ -60,6 +60,9 @@ type Pace struct {
 	WaypointHz   float64
 	MaxBaseMmS   float64
 	MaxBaseDegS  float64
+	// StrafeLeadSec is added to the time a strafe holds its velocity, for the
+	// wheels of a swerve base to turn sideways before the base moves.
+	StrafeLeadSec float64
 	// ReachToleranceDeg and SettlePoll are the service's own test for "the
 	// limb is there": every joint within ReachToleranceDeg of the target and
 	// still for settlePolls reads SettlePoll apart. It ends a move the arm is
@@ -372,12 +375,12 @@ func moveBase(ctx context.Context, base Base, move BaseMove, pace Pace, moved fu
 		return base.Spin(ctx, move.Amount, pace.Speed*pace.MaxBaseDegS, nil)
 	case BaseStrafe:
 		// the Viam base API has no sideways move of a set distance: hold a
-		// sideways velocity (+x is right) for distance / speed, then stop
+		// sideways velocity (+x is right) for distance / speed plus the lead, then stop
 		velocity := math.Copysign(mmS, move.Amount)
 		if err := base.SetVelocity(ctx, r3.Vector{X: velocity}, r3.Vector{}, nil); err != nil {
 			return err
 		}
-		sleepErr := pace.Sleep(ctx, time.Duration(math.Abs(move.Amount)/mmS*float64(time.Second)))
+		sleepErr := pace.Sleep(ctx, time.Duration((math.Abs(move.Amount)/mmS+pace.StrafeLeadSec)*float64(time.Second)))
 		if err := base.Stop(context.WithoutCancel(ctx), nil); err != nil {
 			return err
 		}

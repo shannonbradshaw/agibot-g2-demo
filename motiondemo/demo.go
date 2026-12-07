@@ -44,6 +44,7 @@ type Settings struct {
 	DefaultSpeed      float64
 	DefaultMargin     float64
 	Strafe            bool
+	StrafeLeadSec     float64
 	DriveDistanceMm   float64
 	DriveAngleDeg     float64
 	Now               func() time.Time
@@ -57,7 +58,7 @@ func DefaultSettings() Settings {
 		MaxJointDegS: 100, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50, ReachToleranceDeg: 1.5,
 		DefaultSpeed: 0.5, DefaultMargin: 0.05,
 		MinClearanceMm: 300, TorsoTopMm: 750, FloorZMm: -40,
-		Strafe: true, DriveDistanceMm: 500, DriveAngleDeg: 90,
+		Strafe: true, StrafeLeadSec: 0.8, DriveDistanceMm: 500, DriveAngleDeg: 90,
 		Now: time.Now, Sleep: RealSleep,
 	}
 }
@@ -283,7 +284,7 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 	pace := Pace{
 		Speed: speed, MaxJointDegS: d.settings.MaxJointDegS, WaypointHz: d.settings.WaypointHz,
 		ReachToleranceDeg: d.settings.ReachToleranceDeg, SettlePoll: 300 * time.Millisecond,
-		MaxBaseMmS: d.settings.MaxBaseMmS, MaxBaseDegS: d.settings.MaxBaseDegS,
+		MaxBaseMmS: d.settings.MaxBaseMmS, MaxBaseDegS: d.settings.MaxBaseDegS, StrafeLeadSec: d.settings.StrafeLeadSec,
 		Now: d.settings.Now, Sleep: d.settings.Sleep,
 	}
 	obs := &Observer{

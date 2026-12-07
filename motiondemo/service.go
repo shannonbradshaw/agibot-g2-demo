@@ -64,12 +64,15 @@ type Config struct {
 	ReachToleranceDeg float64 `json:"reach_tolerance_deg,omitempty"`
 	// WaypointHz is the rate the arms stream MoveThroughJointPositions
 	// waypoints to their drives. Default 50, the isaac-sim arm's.
-	WaypointHz      float64  `json:"waypoint_hz,omitempty"`
-	MaxBaseMmS      float64  `json:"max_base_mm_s,omitempty"`
-	MaxBaseDegS     float64  `json:"max_base_deg_s,omitempty"`
-	DefaultSpeed    float64  `json:"default_speed,omitempty"`
-	DefaultMargin   *float64 `json:"default_margin,omitempty"`
-	BaseStrafe      *bool    `json:"base_strafe,omitempty"`
+	WaypointHz    float64  `json:"waypoint_hz,omitempty"`
+	MaxBaseMmS    float64  `json:"max_base_mm_s,omitempty"`
+	MaxBaseDegS   float64  `json:"max_base_deg_s,omitempty"`
+	DefaultSpeed  float64  `json:"default_speed,omitempty"`
+	DefaultMargin *float64 `json:"default_margin,omitempty"`
+	BaseStrafe    *bool    `json:"base_strafe,omitempty"`
+	// StrafeLeadSec is extra time a strafe holds its velocity, for a swerve
+	// base\'s wheels to turn sideways first. Default 0.8.
+	StrafeLeadSec   *float64 `json:"strafe_lead_s,omitempty"`
 	DriveDistanceMm float64  `json:"drive_distance_mm,omitempty"`
 	DriveAngleDeg   float64  `json:"drive_angle_deg,omitempty"`
 }
@@ -213,6 +216,12 @@ func (c *Config) settings() (Settings, error) {
 	}
 	if c.BaseStrafe != nil {
 		s.Strafe = *c.BaseStrafe
+	}
+	if c.StrafeLeadSec != nil {
+		s.StrafeLeadSec = *c.StrafeLeadSec
+	}
+	if s.StrafeLeadSec < 0 {
+		return s, fmt.Errorf("strafe_lead_s must be 0 or more, got %v", s.StrafeLeadSec)
 	}
 	return s, nil
 }
