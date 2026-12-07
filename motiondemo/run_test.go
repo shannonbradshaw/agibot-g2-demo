@@ -454,7 +454,9 @@ func TestExecuteAcceptsALimbThatSettledWithinToleranceWhileTheArmStillWaits(t *t
 		return ctx.Err()
 	}
 	var notes []string
-	obs := &Observer{Note: func(n string) { notes = append(notes, n) }}
+	obs := &Observer{Note: func(role string, joint int, off float64, _ string) {
+		notes = append(notes, sprintf("%s joint %d off %.1f", role, joint, off))
+	}}
 	steps := []Step{{Label: "fold", Joints: map[string][]float64{RoleRightArm: {0, -133}}}}
 	done := make(chan error, 1)
 	go func() {
@@ -473,7 +475,7 @@ func TestExecuteAcceptsALimbThatSettledWithinToleranceWhileTheArmStillWaits(t *t
 	case <-time.After(5 * time.Second):
 		t.Error("the arm's call was left running")
 	}
-	if len(notes) != 1 || !strings.Contains(notes[0], RoleRightArm) || !strings.Contains(notes[0], "0.5") {
+	if len(notes) != 1 || notes[0] != "right_arm joint 1 off 0.5" {
 		t.Errorf("notes = %v, want one saying how far off the right arm settled", notes)
 	}
 }

@@ -50,7 +50,7 @@ func TestAnEmptyConfigNamesTheFragmentsComponentsAsOptionalDependencies(t *testi
 	if s.MinClearanceMm != 300 || s.TorsoTopMm != 750 || s.FloorZMm != -40 {
 		t.Errorf("floor check defaults = %v, %v, %v", s.MinClearanceMm, s.TorsoTopMm, s.FloorZMm)
 	}
-	if s.DefaultSpeed != 0.5 || s.DefaultMargin != 0.05 || s.MaxJointDegS != 100 || s.WaypointHz != 50 || s.ReachToleranceDeg != 1.5 || s.StrafeLeadSec != 0.8 || !s.Strafe {
+	if s.DefaultSpeed != 0.5 || s.DefaultMargin != 0.05 || s.MaxJointDegS != 100 || s.WaypointHz != 50 || s.ReachToleranceDeg != 2.5 || s.StrafeLeadSec != 0.8 || !s.Strafe {
 		t.Errorf("defaults = %+v", s)
 	}
 }

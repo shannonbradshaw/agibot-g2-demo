@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -55,7 +56,7 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		Names:        DefaultNames(),
-		MaxJointDegS: 100, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50, ReachToleranceDeg: 1.5,
+		MaxJointDegS: 100, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50, ReachToleranceDeg: 2.5,
 		DefaultSpeed: 0.5, DefaultMargin: 0.05,
 		MinClearanceMm: 300, TorsoTopMm: 750, FloorZMm: -40,
 		Strafe: true, StrafeLeadSec: 0.8, DriveDistanceMm: 500, DriveAngleDeg: 90,
@@ -80,6 +81,13 @@ type Demo struct {
 	moved  map[string]bool
 }
 
+// acceptance counts the moves of one joint the service accepted on its own
+// tolerance.
+type acceptance struct {
+	moves int
+	worst float64
+}
+
 type runState struct {
 	id        string
 	routine   string
@@ -94,7 +102,8 @@ type runState struct {
 	sources   map[string]string
 	floor     string
 	report    []ProbeResult
-	notes     []string
+	notes     map[string]*acceptance
+	noteKeys  []string
 	started   time.Time
 	ended     time.Time
 }
@@ -276,6 +285,7 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 	d.run = runState{
 		id: id, routine: routine, speed: speed, margin: margin, steps: len(steps),
 		skipped: skipped, sources: sources, floor: floor, started: d.settings.Now(),
+		notes: map[string]*acceptance{},
 	}
 	d.cancel, d.done = cancel, done
 	d.moved = map[string]bool{}
@@ -298,12 +308,18 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 			d.moved[role] = true
 			d.mu.Unlock()
 		},
-		Note: func(n string) {
+		Note: func(role string, joint int, off float64, why string) {
 			d.mu.Lock()
-			if len(d.run.notes) < 100 {
-				d.run.notes = append(d.run.notes, n)
+			defer d.mu.Unlock()
+			key := fmt.Sprintf("%s joint %d: %s", role, joint, why)
+			a, ok := d.run.notes[key]
+			if !ok {
+				a = &acceptance{}
+				d.run.notes[key] = a
+				d.run.noteKeys = append(d.run.noteKeys, key)
 			}
-			d.mu.Unlock()
+			a.moves++
+			a.worst = math.Max(a.worst, off)
 		},
 		Probe: func(r ProbeResult) {
 			d.mu.Lock()
@@ -441,7 +457,14 @@ func (d *Demo) status() map[string]interface{} {
 		})
 	}
 	out["report"] = report
-	out["notes"] = toList(run.notes)
+	notes := []interface{}{}
+	for _, key := range run.noteKeys {
+		role, why, _ := strings.Cut(key, ": ")
+		a := run.notes[key]
+		notes = append(notes, fmt.Sprintf(
+			"%s: accepted up to %.1f deg from the target in %d moves; %s", role, a.worst, a.moves, why))
+	}
+	out["notes"] = notes
 	return out
 }
 

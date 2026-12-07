@@ -501,9 +501,15 @@ func TestStatusNotesAStepAcceptedOnTheServicesOwnTolerance(t *testing.T) {
 	if status["state"] != "done" {
 		t.Fatalf("status = %v", status)
 	}
+	// the opening home, the bow and the closing home each settled 0.5 degrees off: one line, not three
 	notes := status["notes"].([]interface{})
-	if len(notes) == 0 || !strings.Contains(notes[0].(string), "torso") {
-		t.Errorf("notes = %v", notes)
+	if len(notes) != 1 {
+		t.Fatalf("notes = %v, want one line for the torso's joint 1", notes)
+	}
+	for _, want := range []string{"torso joint 1", "0.5 deg", "3 moves"} {
+		if !strings.Contains(notes[0].(string), want) {
+			t.Errorf("note %q does not mention %q", notes[0], want)
+		}
 	}
 }
 

@@ -17,7 +17,7 @@ The machine needs the G2 components first, for example from the `agibot-g2-isaac
       "type": "registry",
       "name": "agibot-g2-demo",
       "module_id": "shannon:agibot-g2-demo",
-      "version": "0.1.4"
+      "version": "0.1.5"
     }
   ],
   "services": [
@@ -175,7 +175,7 @@ Every attribute is optional.
 | `model_listing` | `g2_crsb_omnipicker` | The listing used for limits when a limb serves no kinematics, and for the default `sweep_deg`. `""` for none |
 | `max_joint_deg_s` | 100 | Joint speed at speed 1 |
 | `waypoint_hz` | 50 | The rate the arms are expected to apply waypoints at |
-| `reach_tolerance_deg` | 1.5 | How close to its target the service accepts a limb that has stopped moving while the arm has not reported the move done |
+| `reach_tolerance_deg` | 2.5 | How close to its target the service accepts a limb that has stopped moving while the arm has not reported the move done |
 | `max_base_mm_s` | 300 | Base speed at speed 1 |
 | `max_base_deg_s` | 45 | Base turn rate at speed 1 |
 | `default_speed` | 0.5 | `speed` when a command gives none |

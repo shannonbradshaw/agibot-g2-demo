@@ -87,7 +87,9 @@ type ProbeResult struct {
 type Observer struct {
 	Step  func(index int, step Step)
 	Moved func(role string)
-	Note  func(note string)
+	// Note reports a move the service accepted on its own tolerance: the
+	// limb, the joint furthest from its target, how far, and why.
+	Note  func(role string, joint int, offDeg float64, why string)
 	Probe func(result ProbeResult)
 }
 
@@ -211,7 +213,7 @@ func executeStep(ctx context.Context, hw Hardware, step Step, pace Pace, obs *Ob
 // moveJoints moves every limb in targets (degrees) from where it is to its
 // target along a straight line in joint space, all arriving together.
 func moveJoints(
-	ctx context.Context, hw Hardware, targets map[string][]float64, pace Pace, moved func(string), note func(string),
+	ctx context.Context, hw Hardware, targets map[string][]float64, pace Pace, moved func(string), note func(string, int, float64, string),
 ) error {
 	roles := sortedKeys(targets)
 	start := map[string][]float64{}
@@ -295,7 +297,7 @@ func offTarget(now, target []float64) (float64, int) {
 // 30 s. An error from the arm counts only if the limb is outside the tolerance.
 func moveLimb(
 	ctx context.Context, limb Limb, role string, path [][]referenceframe.Input, target []float64,
-	options *arm.MoveOptions, pace Pace, note func(string),
+	options *arm.MoveOptions, pace Pace, note func(string, int, float64, string),
 ) error {
 	callCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -304,7 +306,7 @@ func moveLimb(
 
 	accepted := func(off float64, joint int, why string) {
 		if note != nil {
-			note(fmt.Sprintf("%s: accepted %.1f deg from the target on joint %d; %s", role, off, joint, why))
+			note(role, joint, off, why)
 		}
 	}
 	finished := func(err error) error {
@@ -316,7 +318,7 @@ func moveLimb(
 		}
 		if now, perr := limb.JointPositions(ctx, nil); perr == nil && len(now) == len(target) {
 			if off, joint := offTarget(toDeg(now), target); off <= pace.ReachToleranceDeg {
-				accepted(off, joint, "the arm reported: "+err.Error())
+				accepted(off, joint, "the arm reported an error")
 				return nil
 			}
 		}

@@ -1,0 +1,4 @@
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/run_test.go:457:25: cannot use func(role string, joint int, off float64, _ string) {…} (value of type func(role string, joint int, off float64, _ string)) as func(note string) value in struct literal
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo [build failed]
+FAIL
