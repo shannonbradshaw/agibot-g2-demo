@@ -17,7 +17,7 @@ The machine needs the G2 components first, for example from the `agibot-g2-isaac
       "type": "registry",
       "name": "agibot-g2-demo",
       "module_id": "shannon:agibot-g2-demo",
-      "version": "0.1.3"
+      "version": "0.1.4"
     }
   ],
   "services": [
@@ -91,7 +91,7 @@ See what is running:
 {"command": "status"}
 ```
 
-`status` answers with `state` (`idle`, `running`, `done`, `stopped` or `failed`), `routine`, `run_id`, `step` and `steps`, `step_name`, `progress` (0 to 1), `last_error`, `elapsed_s`, `skipped`, `limits_source` (where each limb's joint limits came from), `floor_check`, and `report`. After `range-of-motion`, `report` has one row per joint end: the limb, the joint number, `min` or `max`, the target and the angle the joint reached, in degrees.
+`status` answers with `state` (`idle`, `running`, `done`, `stopped` or `failed`), `routine`, `run_id`, `step` and `steps`, `step_name`, `progress` (0 to 1), `last_error`, `elapsed_s`, `skipped`, `limits_source` (where each limb's joint limits came from), `floor_check`, `notes`, and `report`. After `range-of-motion`, `report` has one row per joint end: the limb, the joint number, `min` or `max`, the target and the angle the joint reached, in degrees.
 
 Stop now. The service cancels the routine and calls Stop on every component the routine moved:
 
@@ -175,6 +175,7 @@ Every attribute is optional.
 | `model_listing` | `g2_crsb_omnipicker` | The listing used for limits when a limb serves no kinematics, and for the default `sweep_deg`. `""` for none |
 | `max_joint_deg_s` | 100 | Joint speed at speed 1 |
 | `waypoint_hz` | 50 | The rate the arms are expected to apply waypoints at |
+| `reach_tolerance_deg` | 1.5 | How close to its target the service accepts a limb that has stopped moving while the arm has not reported the move done |
 | `max_base_mm_s` | 300 | Base speed at speed 1 |
 | `max_base_deg_s` | 45 | Base turn rate at speed 1 |
 | `default_speed` | 0.5 | `speed` when a command gives none |
@@ -193,7 +194,8 @@ The components are optional dependencies: the service builds on a machine that l
 - The Viam base API has no sideways move of a set distance. `drive` strafes by holding a sideways velocity for distance divided by speed and then stopping, so the base covers less than the asked distance while it gets up to speed.
 - On the simulated G2 the base's heading drifted a few degrees over a `drive` (numbers in `evidence/live/README.md`). The service does not correct it.
 - `stop` and a failed move leave the limbs where they are. Send `home` to return.
-- An arm move that cannot finish (something in the way) fails after the arm's own timeout, 30 seconds on isaac-sim. `status` then shows `failed` with the arm's message, and the service stops the components it moved.
+- The service has its own test for "the limb is there": every joint within `reach_tolerance_deg` of the target and still for 1.5 seconds. On the simulated G2 a shoulder joint settles 0.5 degrees off its target when the elbow is folded, just outside the isaac-sim arm's own tolerance, and the arm would fail the move after 30 seconds. The service accepts such a step and says so under `notes` in `status`.
+- An arm move that ends outside that tolerance (something in the way) fails after the arm's own timeout, 30 seconds on isaac-sim. `status` then shows `failed` with the arm's message, and the service stops the components it moved.
 
 ## Develop
 

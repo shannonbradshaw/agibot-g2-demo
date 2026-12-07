@@ -58,6 +58,10 @@ type Config struct {
 	ModelListing *string `json:"model_listing,omitempty"`
 
 	MaxJointDegS float64 `json:"max_joint_deg_s,omitempty"`
+	// ReachToleranceDeg is how close to its target the service accepts a
+	// limb that has stopped moving while the arm has not reported the move
+	// done. Default 1.5.
+	ReachToleranceDeg float64 `json:"reach_tolerance_deg,omitempty"`
 	// WaypointHz is the rate the arms stream MoveThroughJointPositions
 	// waypoints to their drives. Default 50, the isaac-sim arm's.
 	WaypointHz      float64  `json:"waypoint_hz,omitempty"`
@@ -181,14 +185,15 @@ func (c *Config) settings() (Settings, error) {
 		value float64
 		into  *float64
 	}{
-		"torso_top_mm":      {c.TorsoTopMm, &s.TorsoTopMm},
-		"max_joint_deg_s":   {c.MaxJointDegS, &s.MaxJointDegS},
-		"waypoint_hz":       {c.WaypointHz, &s.WaypointHz},
-		"max_base_mm_s":     {c.MaxBaseMmS, &s.MaxBaseMmS},
-		"max_base_deg_s":    {c.MaxBaseDegS, &s.MaxBaseDegS},
-		"drive_distance_mm": {c.DriveDistanceMm, &s.DriveDistanceMm},
-		"drive_angle_deg":   {c.DriveAngleDeg, &s.DriveAngleDeg},
-		"default_speed":     {c.DefaultSpeed, &s.DefaultSpeed},
+		"torso_top_mm":        {c.TorsoTopMm, &s.TorsoTopMm},
+		"max_joint_deg_s":     {c.MaxJointDegS, &s.MaxJointDegS},
+		"waypoint_hz":         {c.WaypointHz, &s.WaypointHz},
+		"reach_tolerance_deg": {c.ReachToleranceDeg, &s.ReachToleranceDeg},
+		"max_base_mm_s":       {c.MaxBaseMmS, &s.MaxBaseMmS},
+		"max_base_deg_s":      {c.MaxBaseDegS, &s.MaxBaseDegS},
+		"drive_distance_mm":   {c.DriveDistanceMm, &s.DriveDistanceMm},
+		"drive_angle_deg":     {c.DriveAngleDeg, &s.DriveAngleDeg},
+		"default_speed":       {c.DefaultSpeed, &s.DefaultSpeed},
 	} {
 		if field.value < 0 {
 			return s, fmt.Errorf("%s must be positive, got %v", key, field.value)

@@ -33,6 +33,7 @@ func (c *fakeClock) Sleep(ctx context.Context, d time.Duration) error {
 	c.mu.Lock()
 	c.now = c.now.Add(d)
 	c.mu.Unlock()
+	time.Sleep(200 * time.Microsecond) // let the goroutines a real wait would let run, run
 	return nil
 }
 
@@ -50,7 +51,10 @@ type fakeLimb struct {
 	model   referenceframe.Model // served as kinematics when set
 	kinErr  error
 	onMove  func(ctx context.Context, n int) error // n counts calls from 1
-	shortBy float64                                // stop this many degrees short of each target
+	// onPath replaces the move: it gets the waypoints and decides where the limb ends up
+	onPath  func(ctx context.Context, path [][]referenceframe.Input) error
+	drift   float64 // each JointPositions read moves joint 1 by this much, as a limb still in motion
+	shortBy float64 // stop this many degrees short of each target
 }
 
 func newFakeLimb(dof int) *fakeLimb { return &fakeLimb{pos: make([]float64, dof)} }
@@ -58,6 +62,10 @@ func newFakeLimb(dof int) *fakeLimb { return &fakeLimb{pos: make([]float64, dof)
 func (f *fakeLimb) JointPositions(context.Context, map[string]interface{}) ([]referenceframe.Input, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.drift != 0 {
+		f.pos[0] += f.drift
+		f.drift = -f.drift
+	}
 	out := make([]referenceframe.Input, len(f.pos))
 	for i, v := range f.pos {
 		out[i] = v * math.Pi / 180
@@ -72,7 +80,11 @@ func (f *fakeLimb) MoveThroughJointPositions(
 	f.calls++
 	n := f.calls
 	hook := f.onMove
+	pathHook := f.onPath
 	f.mu.Unlock()
+	if pathHook != nil {
+		return pathHook(ctx, path)
+	}
 	if hook != nil {
 		if err := hook(ctx, n); err != nil {
 			return err
@@ -204,7 +216,8 @@ func (b *fakeBase) Stop(context.Context, map[string]interface{}) error {
 }
 
 func testPace(clock *fakeClock) Pace {
-	return Pace{Speed: 0.5, MaxJointDegS: 60, WaypointHz: 10, MaxBaseMmS: 300, MaxBaseDegS: 40, Now: clock.Now, Sleep: clock.Sleep}
+	return Pace{Speed: 0.5, MaxJointDegS: 60, WaypointHz: 10, MaxBaseMmS: 300, MaxBaseDegS: 40,
+		ReachToleranceDeg: 1.5, SettlePoll: 300 * time.Millisecond, Now: clock.Now, Sleep: clock.Sleep}
 }
 
 func TestExecuteSendsAJointMoveAsOneCallWithWaypointsSpacedForTheAskedSpeed(t *testing.T) {
@@ -409,5 +422,111 @@ func TestExecuteRejectsAStepForMissingHardware(t *testing.T) {
 		if err := Execute(context.Background(), Hardware{}, []Step{s}, testPace(clock), nil); err == nil {
 			t.Errorf("step %s: want an error", s.Label)
 		}
+	}
+}
+
+// Found on the sandbox: with the right elbow folded, the G2's shoulder joint settles 0.5 degrees
+// off its target, just outside the isaac-sim arm's own tolerance, so the arm never reports the
+// move done and fails it after 30 s.
+
+// arrive puts the limb short of the last waypoint by `short` degrees on joint 1, as a drive under
+// load does, without the arm call returning.
+func arrive(limb *fakeLimb, path [][]referenceframe.Input, short float64) {
+	limb.mu.Lock()
+	defer limb.mu.Unlock()
+	last := path[len(path)-1]
+	limb.pos = make([]float64, len(last))
+	for i, v := range last {
+		limb.pos[i] = v * 180 / math.Pi
+	}
+	limb.pos[0] -= short
+}
+
+func TestExecuteAcceptsALimbThatSettledWithinToleranceWhileTheArmStillWaits(t *testing.T) {
+	clock := &fakeClock{}
+	limb := newFakeLimb(2)
+	cancelled := make(chan struct{})
+	limb.onPath = func(ctx context.Context, path [][]referenceframe.Input) error {
+		arrive(limb, path, 0.5)
+		<-ctx.Done() // the arm waits for a convergence that never comes
+		close(cancelled)
+		return ctx.Err()
+	}
+	var notes []string
+	obs := &Observer{Note: func(n string) { notes = append(notes, n) }}
+	steps := []Step{{Label: "fold", Joints: map[string][]float64{RoleRightArm: {0, -133}}}}
+	done := make(chan error, 1)
+	go func() {
+		done <- Execute(context.Background(), Hardware{Limbs: map[string]Limb{RoleRightArm: limb}}, steps, testPace(clock), obs)
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("err = %v, want the step accepted", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Execute waited for the arm instead of accepting the settled limb")
+	}
+	select {
+	case <-cancelled:
+	case <-time.After(5 * time.Second):
+		t.Error("the arm's call was left running")
+	}
+	if len(notes) != 1 || !strings.Contains(notes[0], RoleRightArm) || !strings.Contains(notes[0], "0.5") {
+		t.Errorf("notes = %v, want one saying how far off the right arm settled", notes)
+	}
+}
+
+func TestExecuteKeepsWaitingWhileALimbIsOutsideToleranceOrStillMoving(t *testing.T) {
+	clock := &fakeClock{}
+	limb := newFakeLimb(1)
+	release := make(chan struct{})
+	limb.onPath = func(ctx context.Context, path [][]referenceframe.Input) error {
+		arrive(limb, path, 5) // 5 degrees short: not there
+		select {
+		case <-release:
+			arrive(limb, path, 0)
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	steps := []Step{{Label: "a", Joints: map[string][]float64{RoleHead: {30}}}}
+	done := make(chan error, 1)
+	go func() {
+		done <- Execute(context.Background(), Hardware{Limbs: map[string]Limb{RoleHead: limb}}, steps, testPace(clock), nil)
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("Execute returned (%v) with the limb 5 degrees short", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestExecuteAcceptsAnArmErrorOnlyWhenTheLimbIsWithinTolerance(t *testing.T) {
+	timeout := errors.New("arm right-arm did not converge on final waypoint 67/67 within 30.0s (stuck joints: j0: at -0.5 want 0.0)")
+	result := func(short float64) error {
+		clock := &fakeClock{}
+		limb := newFakeLimb(1)
+		limb.onPath = func(_ context.Context, path [][]referenceframe.Input) error {
+			// the limb is still drifting when the arm gives up, so the settle rule has not fired
+			limb.mu.Lock()
+			limb.drift = 0.2
+			limb.mu.Unlock()
+			arrive(limb, path, short)
+			return timeout
+		}
+		steps := []Step{{Label: "a", Joints: map[string][]float64{RoleRightArm: {30}}}}
+		return Execute(context.Background(), Hardware{Limbs: map[string]Limb{RoleRightArm: limb}}, steps, testPace(clock), nil)
+	}
+	if err := result(1.0); err != nil {
+		t.Errorf("1 degree short: err = %v, want the step accepted", err)
+	}
+	if err := result(4.0); err == nil || !strings.Contains(err.Error(), "did not converge") {
+		t.Errorf("4 degrees short: err = %v, want the arm's error", err)
 	}
 }

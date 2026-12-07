@@ -488,6 +488,25 @@ func TestHomeMovesEverythingToNeutralAndPreemptsARunningRoutine(t *testing.T) {
 	}
 }
 
+func TestStatusNotesAStepAcceptedOnTheServicesOwnTolerance(t *testing.T) {
+	r := newRig(t, nil)
+	torso := r.limbs[RoleTorso]
+	torso.onPath = func(ctx context.Context, path [][]referenceframe.Input) error {
+		arrive(torso, path, 0.5)
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	r.do(t, run("bow"))
+	status := r.wait(t)
+	if status["state"] != "done" {
+		t.Fatalf("status = %v", status)
+	}
+	notes := status["notes"].([]interface{})
+	if len(notes) == 0 || !strings.Contains(notes[0].(string), "torso") {
+		t.Errorf("notes = %v", notes)
+	}
+}
+
 func TestCloseEndsARunningRoutine(t *testing.T) {
 	r := newRig(t, nil)
 	started := block(r.limbs[RoleRightArm], 2)

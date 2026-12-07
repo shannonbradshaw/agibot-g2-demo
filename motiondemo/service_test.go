@@ -50,7 +50,7 @@ func TestAnEmptyConfigNamesTheFragmentsComponentsAsOptionalDependencies(t *testi
 	if s.MinClearanceMm != 300 || s.TorsoTopMm != 750 || s.FloorZMm != -40 {
 		t.Errorf("floor check defaults = %v, %v, %v", s.MinClearanceMm, s.TorsoTopMm, s.FloorZMm)
 	}
-	if s.DefaultSpeed != 0.5 || s.DefaultMargin != 0.05 || s.MaxJointDegS != 100 || s.WaypointHz != 50 || !s.Strafe {
+	if s.DefaultSpeed != 0.5 || s.DefaultMargin != 0.05 || s.MaxJointDegS != 100 || s.WaypointHz != 50 || s.ReachToleranceDeg != 1.5 || !s.Strafe {
 		t.Errorf("defaults = %+v", s)
 	}
 }
@@ -63,7 +63,7 @@ func TestConfigRenamesAndTurnsOffRolesAndSetsEverythingElse(t *testing.T) {
 		"sweep_deg": {"torso": [null, [0, 90], null, null, null]},
 		"min_clearance_mm": 0, "torso_top_mm": 500, "floor_z_mm": -10,
 		"poses": {"bow": {"torso": [0, 0, 20, 0, 0]}},
-		"max_joint_deg_s": 25, "waypoint_hz": 20, "max_base_mm_s": 200, "max_base_deg_s": 30,
+		"max_joint_deg_s": 25, "waypoint_hz": 20, "reach_tolerance_deg": 0.8, "max_base_mm_s": 200, "max_base_deg_s": 30,
 		"default_speed": 0.3, "default_margin": 0.1,
 		"base_strafe": false, "drive_distance_mm": 250, "drive_angle_deg": 45
 	}`)
@@ -95,7 +95,7 @@ func TestConfigRenamesAndTurnsOffRolesAndSetsEverythingElse(t *testing.T) {
 	if s.Home[RoleHead][2] != 3 || s.Poses["bow"][RoleTorso][2] != 20 {
 		t.Errorf("home = %v, poses = %v", s.Home, s.Poses)
 	}
-	if s.MaxJointDegS != 25 || s.WaypointHz != 20 || s.MaxBaseMmS != 200 || s.MaxBaseDegS != 30 || s.DefaultSpeed != 0.3 ||
+	if s.MaxJointDegS != 25 || s.WaypointHz != 20 || s.ReachToleranceDeg != 0.8 || s.MaxBaseMmS != 200 || s.MaxBaseDegS != 30 || s.DefaultSpeed != 0.3 ||
 		s.DefaultMargin != 0.1 || s.Strafe || s.DriveDistanceMm != 250 || s.DriveAngleDeg != 45 {
 		t.Errorf("settings = %+v", s)
 	}

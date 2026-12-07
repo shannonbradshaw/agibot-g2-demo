@@ -60,8 +60,14 @@ type Pace struct {
 	WaypointHz   float64
 	MaxBaseMmS   float64
 	MaxBaseDegS  float64
-	Now          func() time.Time
-	Sleep        func(ctx context.Context, d time.Duration) error
+	// ReachToleranceDeg and SettlePoll are the service's own test for "the
+	// limb is there": every joint within ReachToleranceDeg of the target and
+	// still for settlePolls reads SettlePoll apart. It ends a move the arm is
+	// still waiting on, and decides whether an arm's error is a failure.
+	ReachToleranceDeg float64
+	SettlePoll        time.Duration
+	Now               func() time.Time
+	Sleep             func(ctx context.Context, d time.Duration) error
 }
 
 // ProbeResult is where a joint was after a range-of-motion step.
@@ -78,6 +84,7 @@ type ProbeResult struct {
 type Observer struct {
 	Step  func(index int, step Step)
 	Moved func(role string)
+	Note  func(note string)
 	Probe func(result ProbeResult)
 }
 
@@ -149,7 +156,7 @@ func executeStep(ctx context.Context, hw Hardware, step Step, pace Pace, obs *Ob
 		}
 	}
 	if len(step.Joints) > 0 {
-		if err := moveJoints(ctx, hw, step.Joints, pace, moved); err != nil {
+		if err := moveJoints(ctx, hw, step.Joints, pace, moved, obs.Note); err != nil {
 			return err
 		}
 	}
@@ -200,7 +207,9 @@ func executeStep(ctx context.Context, hw Hardware, step Step, pace Pace, obs *Ob
 
 // moveJoints moves every limb in targets (degrees) from where it is to its
 // target along a straight line in joint space, all arriving together.
-func moveJoints(ctx context.Context, hw Hardware, targets map[string][]float64, pace Pace, moved func(string)) error {
+func moveJoints(
+	ctx context.Context, hw Hardware, targets map[string][]float64, pace Pace, moved func(string), note func(string),
+) error {
 	roles := sortedKeys(targets)
 	start := map[string][]float64{}
 	furthest := 0.0
@@ -243,7 +252,7 @@ func moveJoints(ctx context.Context, hw Hardware, targets map[string][]float64, 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := hw.Limbs[role].MoveThroughJointPositions(ctx, path, options, nil); err != nil {
+			if err := moveLimb(ctx, hw.Limbs[role], role, path, targets[role], options, pace, note); err != nil {
 				errs[r] = fmt.Errorf("%s: %w", role, err)
 			}
 		}()
@@ -255,6 +264,100 @@ func moveJoints(ctx context.Context, hw Hardware, targets map[string][]float64, 
 		}
 	}
 	return nil
+}
+
+// settlePolls is how many reads in a row must find the limb at the target and
+// still before the service calls the move done itself.
+const settlePolls = 5
+
+// stillDeg is how little a joint may move between two reads to count as still.
+const stillDeg = 0.05
+
+// offTarget returns the largest distance of any joint from its target, in
+// degrees, and that joint's number.
+func offTarget(now, target []float64) (float64, int) {
+	worst, joint := 0.0, 0
+	for i := range target {
+		if i < len(now) && math.Abs(now[i]-target[i]) > worst {
+			worst, joint = math.Abs(now[i]-target[i]), i+1
+		}
+	}
+	return worst, joint
+}
+
+// moveLimb sends one limb along the path and returns when the arm reports the
+// move done, or when the limb has settled within the service's tolerance of
+// the target while the arm still waits. An arm whose drives settle a little
+// off target under load never reports done; isaac-sim fails such a move after
+// 30 s. An error from the arm counts only if the limb is outside the tolerance.
+func moveLimb(
+	ctx context.Context, limb Limb, role string, path [][]referenceframe.Input, target []float64,
+	options *arm.MoveOptions, pace Pace, note func(string),
+) error {
+	callCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	result := make(chan error, 1)
+	go func() { result <- limb.MoveThroughJointPositions(callCtx, path, options, nil) }()
+
+	accepted := func(off float64, joint int, why string) {
+		if note != nil {
+			note(fmt.Sprintf("%s: accepted %.1f deg from the target on joint %d; %s", role, off, joint, why))
+		}
+	}
+	finished := func(err error) error {
+		if err == nil {
+			return nil
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if now, perr := limb.JointPositions(ctx, nil); perr == nil && len(now) == len(target) {
+			if off, joint := offTarget(toDeg(now), target); off <= pace.ReachToleranceDeg {
+				accepted(off, joint, "the arm reported: "+err.Error())
+				return nil
+			}
+		}
+		return err
+	}
+	var prev []float64
+	calm := 0
+	for {
+		select {
+		case err := <-result:
+			return finished(err)
+		default:
+		}
+		if err := pace.Sleep(ctx, pace.SettlePoll); err != nil {
+			cancel()
+			<-result
+			return err
+		}
+		raw, err := limb.JointPositions(ctx, nil)
+		if err != nil || len(raw) != len(target) {
+			calm = 0
+			continue
+		}
+		now := toDeg(raw)
+		off, joint := offTarget(now, target)
+		moved, _ := offTarget(now, prev)
+		if prev != nil && off <= pace.ReachToleranceDeg && moved <= stillDeg {
+			calm++
+		} else {
+			calm = 0
+		}
+		prev = now
+		if calm >= settlePolls {
+			select {
+			case err := <-result:
+				return finished(err)
+			default:
+			}
+			cancel()
+			<-result
+			accepted(off, joint, "the limb had settled and the arm had not reported the move done")
+			return nil
+		}
+	}
 }
 
 func moveBase(ctx context.Context, base Base, move BaseMove, pace Pace, moved func(string)) error {

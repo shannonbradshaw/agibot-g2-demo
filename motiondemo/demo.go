@@ -27,33 +27,34 @@ func DefaultNames() map[string]string {
 
 // Settings is the service's configuration after defaults.
 type Settings struct {
-	Names           map[string]string               // role -> component name
-	LimitsDeg       map[string][]*Limit             // per-joint overrides; nil keeps the model's
-	Home            map[string][]float64            // home_deg
-	Poses           map[string]map[string][]float64 // poses
-	Sweep           map[string][]*Limit             // sweep_deg: range-of-motion windows
-	Listing         *Listing                        // fallback limits; nil for none
-	MinClearanceMm  float64                         // floor check; 0 turns it off
-	TorsoTopMm      float64                         // highest point above the torso's end frame
-	FloorZMm        float64                         // the floor's height in the torso's frame
-	MaxJointDegS    float64                         // joint speed at speed 1
-	MaxBaseMmS      float64                         // base speed at speed 1
-	MaxBaseDegS     float64                         // base turn rate at speed 1
-	WaypointHz      float64                         // rate the arm streams waypoints at
-	DefaultSpeed    float64
-	DefaultMargin   float64
-	Strafe          bool
-	DriveDistanceMm float64
-	DriveAngleDeg   float64
-	Now             func() time.Time
-	Sleep           func(ctx context.Context, d time.Duration) error
+	Names             map[string]string               // role -> component name
+	LimitsDeg         map[string][]*Limit             // per-joint overrides; nil keeps the model's
+	Home              map[string][]float64            // home_deg
+	Poses             map[string]map[string][]float64 // poses
+	Sweep             map[string][]*Limit             // sweep_deg: range-of-motion windows
+	Listing           *Listing                        // fallback limits; nil for none
+	ReachToleranceDeg float64                         // the service's own "the limb is there" tolerance
+	MinClearanceMm    float64                         // floor check; 0 turns it off
+	TorsoTopMm        float64                         // highest point above the torso's end frame
+	FloorZMm          float64                         // the floor's height in the torso's frame
+	MaxJointDegS      float64                         // joint speed at speed 1
+	MaxBaseMmS        float64                         // base speed at speed 1
+	MaxBaseDegS       float64                         // base turn rate at speed 1
+	WaypointHz        float64                         // rate the arm streams waypoints at
+	DefaultSpeed      float64
+	DefaultMargin     float64
+	Strafe            bool
+	DriveDistanceMm   float64
+	DriveAngleDeg     float64
+	Now               func() time.Time
+	Sleep             func(ctx context.Context, d time.Duration) error
 }
 
 // DefaultSettings returns the settings of an empty config, without a listing.
 func DefaultSettings() Settings {
 	return Settings{
 		Names:        DefaultNames(),
-		MaxJointDegS: 100, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50,
+		MaxJointDegS: 100, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50, ReachToleranceDeg: 1.5,
 		DefaultSpeed: 0.5, DefaultMargin: 0.05,
 		MinClearanceMm: 300, TorsoTopMm: 750, FloorZMm: -40,
 		Strafe: true, DriveDistanceMm: 500, DriveAngleDeg: 90,
@@ -92,6 +93,7 @@ type runState struct {
 	sources   map[string]string
 	floor     string
 	report    []ProbeResult
+	notes     []string
 	started   time.Time
 	ended     time.Time
 }
@@ -280,6 +282,7 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 
 	pace := Pace{
 		Speed: speed, MaxJointDegS: d.settings.MaxJointDegS, WaypointHz: d.settings.WaypointHz,
+		ReachToleranceDeg: d.settings.ReachToleranceDeg, SettlePoll: 300 * time.Millisecond,
 		MaxBaseMmS: d.settings.MaxBaseMmS, MaxBaseDegS: d.settings.MaxBaseDegS,
 		Now: d.settings.Now, Sleep: d.settings.Sleep,
 	}
@@ -292,6 +295,13 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 		Moved: func(role string) {
 			d.mu.Lock()
 			d.moved[role] = true
+			d.mu.Unlock()
+		},
+		Note: func(n string) {
+			d.mu.Lock()
+			if len(d.run.notes) < 100 {
+				d.run.notes = append(d.run.notes, n)
+			}
 			d.mu.Unlock()
 		},
 		Probe: func(r ProbeResult) {
@@ -430,6 +440,7 @@ func (d *Demo) status() map[string]interface{} {
 		})
 	}
 	out["report"] = report
+	out["notes"] = toList(run.notes)
 	return out
 }
 
