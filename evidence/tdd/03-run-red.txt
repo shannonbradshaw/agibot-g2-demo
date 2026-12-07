@@ -1,0 +1,8 @@
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/run_test.go:207:33: undefined: Pace
+motiondemo/run_test.go:208:9: undefined: Pace
+motiondemo/run_test.go:214:8: undefined: Hardware
+motiondemo/run_test.go:214:35: undefined: Limb
+motiondemo/run_test.go:217:12: undefined: Execute
+motiondemo/run_test.go:247:13: undefined: Execute
+motiondemo/run_test.go:247:43: undefined: Hardware
