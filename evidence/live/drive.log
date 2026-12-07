@@ -1,0 +1,10 @@
+reply in 0.415 s: {"skipped": [], "routine": "drive", "speed": 0.5, "run_id": "20261207T165157-7", "margin": 0.05, "steps": 8.0}
+  [   0.5s] step 1/8 home
+  [   2.0s] step 2/8 drive forward 500 mm
+  [   7.6s] step 3/8 drive back 500 mm
+  [  12.6s] step 4/8 turn left 90 deg
+  [  20.5s] step 5/8 turn right 90 deg
+  [  27.7s] step 6/8 strafe right 250 mm
+  [  30.3s] step 7/8 strafe left 250 mm
+  [  32.8s] step 8/8 home
+final: done error:  wall 34.1 s, stills 28

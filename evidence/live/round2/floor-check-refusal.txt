@@ -1,0 +1,7 @@
+2026-12-07T17:34:39Z
+service attributes: {"sweep_deg": {"torso": [null, null, null, null, null]}}
+command: {"command": "run", "routine": "range-of-motion", "speed": 1}
+grpclib.exceptions.GRPCError: (<Status.UNKNOWN: 2>, 'step 48 (torso joint 2 to near max (144.4 deg)) would bring the torso or head within 102 mm of the floor; the limit is min_clearance_mm = 300. Change the pose or sweep_deg, or set min_clearance_mm to 0 to turn the check off', None)
+status afterward:
+{"state": "idle", "routine": "", "run_id": "", "step": 0.0}
+torso [-0.09, 0.02, -0.01, -0.01, -0.0] end [100.8, 0.0, 1033.0]

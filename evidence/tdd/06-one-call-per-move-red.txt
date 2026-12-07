@@ -1,0 +1,8 @@
+?   	github.com/shannonbradshaw/agibot-g2-demo/cmd/module	[no test files]
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/demo_test.go:47:20: cannot use limb (variable of type *fakeLimb) as Limb value in assignment: *fakeLimb does not implement Limb (missing method MoveToJointPositions)
+motiondemo/run_test.go:200:44: unknown field WaypointHz in struct literal of type Pace
+motiondemo/run_test.go:206:51: cannot use limb (variable of type *fakeLimb) as Limb value in map literal: *fakeLimb does not implement Limb (missing method MoveToJointPositions)
+motiondemo/run_test.go:244:85: cannot use limb (variable of type *fakeLimb) as Limb value in map literal: *fakeLimb does not implement Limb (missing method MoveToJointPositions)
+motiondemo/run_test.go:258:84: cannot use limb (variable of type *fakeLimb) as Limb value in map literal: *fakeLimb does not implement Limb (missing method MoveToJointPositions)
+motiondemo/run_test.go:283:53: cannot use left (variable of type *fakeLimb) as Limb value in map literal: *fakeLimb does not implement Limb (missing method MoveToJointPositions)

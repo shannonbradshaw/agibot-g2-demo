@@ -1,0 +1,1173 @@
+{
+ "command": {
+  "command": "run",
+  "routine": "range-of-motion",
+  "speed": 1
+ },
+ "reply": {
+  "run_id": "20261207T165257-10",
+  "speed": 1.0,
+  "steps": 72.0,
+  "margin": 0.05,
+  "skipped": [],
+  "routine": "range-of-motion"
+ },
+ "reply_seconds": 0.45,
+ "stills": [
+  {
+   "file": "range-of-motion-01.jpg",
+   "t_s": 0.8,
+   "step": 1.0,
+   "step_name": "home"
+  },
+  {
+   "file": "range-of-motion-02.jpg",
+   "t_s": 10.9,
+   "step": 3.0,
+   "step_name": "left_arm joint 1 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-03.jpg",
+   "t_s": 21.3,
+   "step": 3.0,
+   "step_name": "left_arm joint 1 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-04.jpg",
+   "t_s": 31.7,
+   "step": 4.0,
+   "step_name": "left_arm joint 1 back to home"
+  },
+  {
+   "file": "range-of-motion-05.jpg",
+   "t_s": 42.2,
+   "step": 6.0,
+   "step_name": "left_arm joint 2 to near max (106.2 deg)"
+  },
+  {
+   "file": "range-of-motion-06.jpg",
+   "t_s": 52.7,
+   "step": 7.0,
+   "step_name": "left_arm joint 2 back to home"
+  },
+  {
+   "file": "range-of-motion-07.jpg",
+   "t_s": 63.3,
+   "step": 8.0,
+   "step_name": "left_arm joint 3 to near min (-158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-08.jpg",
+   "t_s": 73.4,
+   "step": 9.0,
+   "step_name": "left_arm joint 3 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-09.jpg",
+   "t_s": 83.4,
+   "step": 10.0,
+   "step_name": "left_arm joint 3 back to home"
+  },
+  {
+   "file": "range-of-motion-10.jpg",
+   "t_s": 93.5,
+   "step": 11.0,
+   "step_name": "left_arm joint 4 to near min (-133.0 deg)"
+  },
+  {
+   "file": "range-of-motion-11.jpg",
+   "t_s": 103.6,
+   "step": 12.0,
+   "step_name": "left_arm joint 4 to near max (48.0 deg)"
+  },
+  {
+   "file": "range-of-motion-12.jpg",
+   "t_s": 113.7,
+   "step": 14.0,
+   "step_name": "left_arm joint 5 to near min (-158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-13.jpg",
+   "t_s": 123.6,
+   "step": 15.0,
+   "step_name": "left_arm joint 5 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-14.jpg",
+   "t_s": 134.2,
+   "step": 16.0,
+   "step_name": "left_arm joint 5 back to home"
+  },
+  {
+   "file": "range-of-motion-15.jpg",
+   "t_s": 144.2,
+   "step": 17.0,
+   "step_name": "left_arm joint 6 to near min (-52.2 deg)"
+  },
+  {
+   "file": "range-of-motion-16.jpg",
+   "t_s": 154.3,
+   "step": 19.0,
+   "step_name": "left_arm joint 6 back to home"
+  },
+  {
+   "file": "range-of-motion-17.jpg",
+   "t_s": 164.4,
+   "step": 21.0,
+   "step_name": "left_arm joint 7 to near max (79.2 deg)"
+  },
+  {
+   "file": "range-of-motion-18.jpg",
+   "t_s": 174.5,
+   "step": 23.0,
+   "step_name": "right_arm joint 1 to near min (-158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-19.jpg",
+   "t_s": 184.5,
+   "step": 24.0,
+   "step_name": "right_arm joint 1 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-20.jpg",
+   "t_s": 195.0,
+   "step": 24.0,
+   "step_name": "right_arm joint 1 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-21.jpg",
+   "t_s": 205.1,
+   "step": 26.0,
+   "step_name": "right_arm joint 2 to near min (-106.2 deg)"
+  },
+  {
+   "file": "range-of-motion-22.jpg",
+   "t_s": 215.1,
+   "step": 27.0,
+   "step_name": "right_arm joint 2 to near max (106.2 deg)"
+  },
+  {
+   "file": "range-of-motion-23.jpg",
+   "t_s": 225.2,
+   "step": 28.0,
+   "step_name": "right_arm joint 2 back to home"
+  },
+  {
+   "file": "range-of-motion-24.jpg",
+   "t_s": 235.4,
+   "step": 30.0,
+   "step_name": "right_arm joint 3 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-25.jpg",
+   "t_s": 245.5,
+   "step": 30.0,
+   "step_name": "right_arm joint 3 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-26.jpg",
+   "t_s": 255.6,
+   "step": 31.0,
+   "step_name": "right_arm joint 3 back to home"
+  },
+  {
+   "file": "range-of-motion-27.jpg",
+   "t_s": 265.7,
+   "step": 33.0,
+   "step_name": "right_arm joint 4 to near max (48.0 deg)"
+  },
+  {
+   "file": "range-of-motion-28.jpg",
+   "t_s": 275.7,
+   "step": 34.0,
+   "step_name": "right_arm joint 4 back to home"
+  },
+  {
+   "file": "range-of-motion-29.jpg",
+   "t_s": 285.9,
+   "step": 36.0,
+   "step_name": "right_arm joint 5 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-30.jpg",
+   "t_s": 296.4,
+   "step": 36.0,
+   "step_name": "right_arm joint 5 to near max (158.4 deg)"
+  },
+  {
+   "file": "range-of-motion-31.jpg",
+   "t_s": 306.5,
+   "step": 37.0,
+   "step_name": "right_arm joint 5 back to home"
+  },
+  {
+   "file": "range-of-motion-32.jpg",
+   "t_s": 316.5,
+   "step": 39.0,
+   "step_name": "right_arm joint 6 to near max (52.2 deg)"
+  },
+  {
+   "file": "range-of-motion-33.jpg",
+   "t_s": 326.7,
+   "step": 41.0,
+   "step_name": "right_arm joint 7 to near min (-79.2 deg)"
+  },
+  {
+   "file": "range-of-motion-34.jpg",
+   "t_s": 336.9,
+   "step": 43.0,
+   "step_name": "right_arm joint 7 back to home"
+  },
+  {
+   "file": "range-of-motion-35.jpg",
+   "t_s": 347.1,
+   "step": 46.0,
+   "step_name": "torso joint 1 back to home"
+  },
+  {
+   "file": "range-of-motion-36.jpg",
+   "t_s": 357.3,
+   "step": 49.0,
+   "step_name": "torso joint 2 back to home"
+  },
+  {
+   "file": "range-of-motion-37.jpg",
+   "t_s": 367.4,
+   "step": 51.0,
+   "step_name": "torso joint 3 to near max (51.1 deg)"
+  },
+  {
+   "file": "range-of-motion-38.jpg",
+   "t_s": 377.6,
+   "step": 55.0,
+   "step_name": "torso joint 4 back to home"
+  },
+  {
+   "file": "range-of-motion-39.jpg",
+   "t_s": 387.8,
+   "step": 57.0,
+   "step_name": "torso joint 5 to near max (157.1 deg)"
+  },
+  {
+   "file": "range-of-motion-40.jpg",
+   "t_s": 397.8,
+   "step": 57.0,
+   "step_name": "torso joint 5 to near max (157.1 deg)"
+  },
+  {
+   "file": "range-of-motion-41.jpg",
+   "t_s": 407.9,
+   "step": 58.0,
+   "step_name": "torso joint 5 back to home"
+  },
+  {
+   "file": "range-of-motion-42.jpg",
+   "t_s": 418.3,
+   "step": 61.0,
+   "step_name": "head joint 1 back to home"
+  },
+  {
+   "file": "range-of-motion-43.jpg",
+   "t_s": 428.3,
+   "step": 67.0,
+   "step_name": "head joint 3 back to home"
+  },
+  {
+   "file": "range-of-motion-end.jpg",
+   "t_s": 434.7,
+   "step_name": "after the routine"
+  }
+ ],
+ "base_track": [
+  {
+   "t_s": 0.6,
+   "at": "start of step 1: home",
+   "heading_deg": -3.0,
+   "north_m": 0.004,
+   "east_m": -0.004
+  },
+  {
+   "t_s": 2.0,
+   "at": "start of step 2: left_arm joint 1 to near min (-158.4 deg)",
+   "heading_deg": -3.0,
+   "north_m": 0.004,
+   "east_m": -0.004
+  },
+  {
+   "t_s": 10.2,
+   "at": "start of step 3: left_arm joint 1 to near max (158.4 deg)",
+   "heading_deg": -2.9,
+   "north_m": 0.004,
+   "east_m": -0.004
+  },
+  {
+   "t_s": 25.7,
+   "at": "start of step 4: left_arm joint 1 back to home",
+   "heading_deg": -2.8,
+   "north_m": 0.005,
+   "east_m": -0.004
+  },
+  {
+   "t_s": 34.0,
+   "at": "start of step 5: left_arm joint 2 to near min (-106.2 deg)",
+   "heading_deg": -2.8,
+   "north_m": 0.005,
+   "east_m": -0.004
+  },
+  {
+   "t_s": 40.0,
+   "at": "start of step 6: left_arm joint 2 to near max (106.2 deg)",
+   "heading_deg": -2.6,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 51.0,
+   "at": "start of step 7: left_arm joint 2 back to home",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 56.6,
+   "at": "start of step 8: left_arm joint 3 to near min (-158.4 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 65.0,
+   "at": "start of step 9: left_arm joint 3 to near max (158.4 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 80.5,
+   "at": "start of step 10: left_arm joint 3 back to home",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 88.4,
+   "at": "start of step 11: left_arm joint 4 to near min (-133.0 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 97.4,
+   "at": "start of step 12: left_arm joint 4 to near max (48.0 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 106.9,
+   "at": "start of step 13: left_arm joint 4 back to home",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 109.7,
+   "at": "start of step 14: left_arm joint 5 to near min (-158.4 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 118.1,
+   "at": "start of step 15: left_arm joint 5 to near max (158.4 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 133.5,
+   "at": "start of step 16: left_arm joint 5 back to home",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 141.9,
+   "at": "start of step 17: left_arm joint 6 to near min (-52.2 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 145.4,
+   "at": "start of step 18: left_arm joint 6 to near max (52.2 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 151.4,
+   "at": "start of step 19: left_arm joint 6 back to home",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 155.0,
+   "at": "start of step 20: left_arm joint 7 to near min (-79.2 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 159.4,
+   "at": "start of step 21: left_arm joint 7 to near max (79.2 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 167.7,
+   "at": "start of step 22: left_arm joint 7 back to home",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 172.7,
+   "at": "start of step 23: right_arm joint 1 to near min (-158.4 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 180.5,
+   "at": "start of step 24: right_arm joint 1 to near max (158.4 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 196.2,
+   "at": "start of step 25: right_arm joint 1 back to home",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 204.4,
+   "at": "start of step 26: right_arm joint 2 to near min (-106.2 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 210.1,
+   "at": "start of step 27: right_arm joint 2 to near max (106.2 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 220.6,
+   "at": "start of step 28: right_arm joint 2 back to home",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 226.4,
+   "at": "start of step 29: right_arm joint 3 to near min (-158.4 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 234.6,
+   "at": "start of step 30: right_arm joint 3 to near max (158.4 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 249.9,
+   "at": "start of step 31: right_arm joint 3 back to home",
+   "heading_deg": -2.4,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 257.8,
+   "at": "start of step 32: right_arm joint 4 to near min (-133.0 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 264.9,
+   "at": "start of step 33: right_arm joint 4 to near max (48.0 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 274.5,
+   "at": "start of step 34: right_arm joint 4 back to home",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 277.5,
+   "at": "start of step 35: right_arm joint 5 to near min (-158.4 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 285.7,
+   "at": "start of step 36: right_arm joint 5 to near max (158.4 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 301.4,
+   "at": "start of step 37: right_arm joint 5 back to home",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 309.2,
+   "at": "start of step 38: right_arm joint 6 to near min (-52.2 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 312.6,
+   "at": "start of step 39: right_arm joint 6 to near max (52.2 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 318.8,
+   "at": "start of step 40: right_arm joint 6 back to home",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 322.1,
+   "at": "start of step 41: right_arm joint 7 to near min (-79.2 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 327.3,
+   "at": "start of step 42: right_arm joint 7 to near max (79.2 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.007,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 335.5,
+   "at": "start of step 43: right_arm joint 7 back to home",
+   "heading_deg": -2.4,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 340.2,
+   "at": "start of step 44: torso joint 1 to near min (-58.9 deg)",
+   "heading_deg": -2.4,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 343.5,
+   "at": "start of step 45: torso joint 1 to near max (-3.1 deg)",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 346.8,
+   "at": "start of step 46: torso joint 1 back to home",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 347.7,
+   "at": "start of step 47: torso joint 2 to near min (7.6 deg)",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 348.9,
+   "at": "start of step 48: torso joint 2 toward max, limited by sweep_deg (75.0 deg)",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 353.3,
+   "at": "start of step 49: torso joint 2 back to home",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 358.5,
+   "at": "start of step 50: torso joint 3 toward min, limited by sweep_deg (-60.0 deg)",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 362.3,
+   "at": "start of step 51: torso joint 3 to near max (51.1 deg)",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 368.0,
+   "at": "start of step 52: torso joint 3 back to home",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 371.4,
+   "at": "start of step 53: torso joint 4 to near min (-22.5 deg)",
+   "heading_deg": -2.7,
+   "north_m": 0.006,
+   "east_m": -0.003
+  },
+  {
+   "t_s": 373.6,
+   "at": "start of step 54: torso joint 4 to near max (22.5 deg)",
+   "heading_deg": -2.5,
+   "north_m": 0.008,
+   "east_m": -0.002
+  },
+  {
+   "t_s": 376.4,
+   "at": "start of step 55: torso joint 4 back to home",
+   "heading_deg": -2.4,
+   "north_m": 0.01,
+   "east_m": 0.001
+  },
+  {
+   "t_s": 378.3,
+   "at": "start of step 56: torso joint 5 to near min (-157.1 deg)",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.003
+  },
+  {
+   "t_s": 387.0,
+   "at": "start of step 57: torso joint 5 to near max (157.1 deg)",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 402.2,
+   "at": "start of step 58: torso joint 5 back to home",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 410.2,
+   "at": "start of step 59: head joint 1 to near min (-40.3 deg)",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 413.0,
+   "at": "start of step 60: head joint 1 to near max (40.3 deg)",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 417.9,
+   "at": "start of step 61: head joint 1 back to home",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 420.5,
+   "at": "start of step 62: head joint 2 to near min (-7.8 deg)",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 422.2,
+   "at": "start of step 63: head joint 2 to near max (7.8 deg)",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 423.9,
+   "at": "start of step 64: head joint 2 back to home",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 425.1,
+   "at": "start of step 65: head joint 3 to near min (0.5 deg)",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 425.7,
+   "at": "start of step 66: head joint 3 to near max (28.4 deg)",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 428.0,
+   "at": "start of step 67: head joint 3 back to home",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 430.5,
+   "at": "start of step 68: left_gripper close",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 431.2,
+   "at": "start of step 69: left_gripper open",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 431.8,
+   "at": "start of step 70: right_gripper close",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 432.4,
+   "at": "start of step 71: right_gripper open",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 433.0,
+   "at": "start of step 72: home",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 434.8,
+   "at": "after the routine",
+   "heading_deg": -2.3,
+   "north_m": 0.013,
+   "east_m": 0.004
+  }
+ ],
+ "wall_seconds": 434.7,
+ "final_status": {
+  "run_id": "20261207T165257-10",
+  "elapsed_s": 433.773469578,
+  "margin": 0.05,
+  "skipped": [],
+  "step_name": "home",
+  "routine": "range-of-motion",
+  "step": 72.0,
+  "speed": 1.0,
+  "report": [
+   {
+    "target_deg": -158.40104351892123,
+    "end": "min",
+    "note": "",
+    "joint": 1.0,
+    "reached_deg": -158.1259553617753,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": 158.40104351892123,
+    "end": "max",
+    "note": "",
+    "joint": 1.0,
+    "reached_deg": 158.55991826088126,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": -106.20058386588148,
+    "end": "min",
+    "note": "",
+    "joint": 2.0,
+    "reached_deg": -106.09136811351627,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": 106.20058386588148,
+    "end": "max",
+    "note": "",
+    "joint": 2.0,
+    "reached_deg": 106.27498408897372,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": -158.40104351892123,
+    "end": "min",
+    "note": "",
+    "joint": 3.0,
+    "reached_deg": -158.27639710843403,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": 158.40104351892123,
+    "end": "max",
+    "note": "",
+    "joint": 3.0,
+    "reached_deg": 158.4391195352204,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": -132.95426503901507,
+    "end": "min",
+    "note": "",
+    "joint": 4.0,
+    "reached_deg": -133.02046125599122,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": 47.95026316918219,
+    "end": "max",
+    "note": "",
+    "joint": 4.0,
+    "reached_deg": 47.86125970311122,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": -158.40104351892123,
+    "end": "min",
+    "note": "",
+    "joint": 5.0,
+    "reached_deg": -158.23760163394834,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": 158.40104351892123,
+    "end": "max",
+    "note": "",
+    "joint": 5.0,
+    "reached_deg": 158.3753255683725,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": -52.20046326267384,
+    "end": "min",
+    "note": "",
+    "joint": 6.0,
+    "reached_deg": -52.15880448359949,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": 52.20046326267384,
+    "end": "max",
+    "note": "",
+    "joint": 6.0,
+    "reached_deg": 52.20584058131878,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": -79.20052175946061,
+    "end": "min",
+    "note": "",
+    "joint": 7.0,
+    "reached_deg": -78.99668386480352,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": 79.20052175946061,
+    "end": "max",
+    "note": "",
+    "joint": 7.0,
+    "reached_deg": 79.25243346808547,
+    "limb": "left_arm"
+   },
+   {
+    "target_deg": -158.40104351892123,
+    "end": "min",
+    "note": "",
+    "joint": 1.0,
+    "reached_deg": -158.46374919736746,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": 158.40104351892123,
+    "end": "max",
+    "note": "",
+    "joint": 1.0,
+    "reached_deg": 158.2331483506095,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": -106.20058386588148,
+    "end": "min",
+    "note": "",
+    "joint": 2.0,
+    "reached_deg": -106.1684809492457,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": 106.20058386588148,
+    "end": "max",
+    "note": "",
+    "joint": 2.0,
+    "reached_deg": 106.19313793214945,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": -158.40104351892123,
+    "end": "min",
+    "note": "",
+    "joint": 3.0,
+    "reached_deg": -158.25378918228128,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": 158.40104351892123,
+    "end": "max",
+    "note": "",
+    "joint": 3.0,
+    "reached_deg": 158.3148510734612,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": -132.95426503901507,
+    "end": "min",
+    "note": "",
+    "joint": 4.0,
+    "reached_deg": -132.81787784520864,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": 47.95026316918219,
+    "end": "max",
+    "note": "",
+    "joint": 4.0,
+    "reached_deg": 47.97950052292789,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": -158.40104351892123,
+    "end": "min",
+    "note": "",
+    "joint": 5.0,
+    "reached_deg": -158.39323432437627,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": 158.40104351892123,
+    "end": "max",
+    "note": "",
+    "joint": 5.0,
+    "reached_deg": 158.35603711415638,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": -52.20046326267384,
+    "end": "min",
+    "note": "",
+    "joint": 6.0,
+    "reached_deg": -52.12880287767021,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": 52.20046326267384,
+    "end": "max",
+    "note": "",
+    "joint": 6.0,
+    "reached_deg": 52.22651214884183,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": -79.20052175946061,
+    "end": "min",
+    "note": "",
+    "joint": 7.0,
+    "reached_deg": -79.13559625214323,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": 79.20052175946061,
+    "end": "max",
+    "note": "",
+    "joint": 7.0,
+    "reached_deg": 79.18269040647047,
+    "limb": "right_arm"
+   },
+   {
+    "target_deg": -58.904932025039486,
+    "end": "min",
+    "note": "",
+    "joint": 1.0,
+    "reached_deg": -61.63812008924212,
+    "limb": "torso"
+   },
+   {
+    "target_deg": -3.094831559471593,
+    "end": "max",
+    "note": "",
+    "joint": 1.0,
+    "reached_deg": -0.8348616528526219,
+    "limb": "torso"
+   },
+   {
+    "target_deg": 7.5948422543164185,
+    "end": "min",
+    "note": "",
+    "joint": 2.0,
+    "reached_deg": 8.658329428728038,
+    "limb": "torso"
+   },
+   {
+    "target_deg": 75.0,
+    "end": "max",
+    "note": "limited by sweep_deg: this joint sweeps 0 to 75 deg alone",
+    "joint": 2.0,
+    "reached_deg": 75.24875416154242,
+    "limb": "torso"
+   },
+   {
+    "target_deg": -60.0,
+    "end": "min",
+    "note": "limited by sweep_deg: this joint sweeps -60 to 56 deg alone",
+    "joint": 3.0,
+    "reached_deg": -60.01679710482117,
+    "limb": "torso"
+   },
+   {
+    "target_deg": 51.09064779502688,
+    "end": "max",
+    "note": "",
+    "joint": 3.0,
+    "reached_deg": 51.056261687397686,
+    "limb": "torso"
+   },
+   {
+    "target_deg": -22.50348814421155,
+    "end": "min",
+    "note": "",
+    "joint": 4.0,
+    "reached_deg": -22.443055631461853,
+    "limb": "torso"
+   },
+   {
+    "target_deg": 22.50348814421155,
+    "end": "max",
+    "note": "",
+    "joint": 4.0,
+    "reached_deg": 22.43995643312596,
+    "limb": "torso"
+   },
+   {
+    "target_deg": -157.05001367896088,
+    "end": "min",
+    "note": "",
+    "joint": 5.0,
+    "reached_deg": -157.03547467964776,
+    "limb": "torso"
+   },
+   {
+    "target_deg": 157.05001367896088,
+    "end": "max",
+    "note": "",
+    "joint": 5.0,
+    "reached_deg": 157.01591301786485,
+    "limb": "torso"
+   },
+   {
+    "target_deg": -40.27320099613409,
+    "end": "min",
+    "note": "",
+    "joint": 1.0,
+    "reached_deg": -40.24271985381184,
+    "limb": "head"
+   },
+   {
+    "target_deg": 40.27320099613409,
+    "end": "max",
+    "note": "",
+    "joint": 1.0,
+    "reached_deg": 40.28368391335899,
+    "limb": "head"
+   },
+   {
+    "target_deg": -7.786495662334865,
+    "end": "min",
+    "note": "",
+    "joint": 2.0,
+    "reached_deg": -7.734644527453132,
+    "limb": "head"
+   },
+   {
+    "target_deg": 7.786495662334865,
+    "end": "max",
+    "note": "",
+    "joint": 2.0,
+    "reached_deg": 7.709439421868493,
+    "limb": "head"
+   },
+   {
+    "target_deg": 0.5133702033448249,
+    "end": "min",
+    "note": "",
+    "joint": 3.0,
+    "reached_deg": 0.537565929840181,
+    "limb": "head"
+   },
+   {
+    "target_deg": 28.42099841638428,
+    "end": "max",
+    "note": "",
+    "joint": 3.0,
+    "reached_deg": 28.466010356680183,
+    "limb": "head"
+   }
+  ],
+  "floor_check": "passed",
+  "steps": 72.0,
+  "progress": 1.0,
+  "limits_source": {
+   "head": "kinematics",
+   "right_arm": "kinematics",
+   "torso": "kinematics",
+   "left_arm": "kinematics"
+  },
+  "state": "done",
+  "notes": [
+   "left_arm joint 1: accepted up to 0.5 deg from the target in 1 moves; the limb had settled and the arm had not reported the move done"
+  ],
+  "last_error": ""
+ }
+}

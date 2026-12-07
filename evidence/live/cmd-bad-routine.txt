@@ -1,0 +1,2 @@
+The service refused the command. The client received:
+(<Status.UNKNOWN: 2>, 'no routine named "moonwalk"; the routines are range-of-motion, wave, look-around, bow, squat, reach, drive, full-demo, home', None)

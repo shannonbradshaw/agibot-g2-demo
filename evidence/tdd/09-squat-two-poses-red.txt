@@ -1,0 +1,2 @@
+--- FAIL: TestSquatTakesTheThreePitchJointsToTheirFarEndsWithTheBodyUpright (0.00s)
+    plan_test.go:242: squat = [{Label:home Joints:map[torso:[0 0 0 0 0]] Grippers:map[] Base:<nil> PauseSec:0 Probe:<nil>} {Label:squat Joints:map[torso:[-58.904939999999996 144 -85 0 0]] Grippers:map[] Base:<nil> PauseSec:2 Probe:<nil>} {Label:home Joints:map[torso:[0 0 0 0 0]] Grippers:map[] Base:<nil> PauseSec:0 Probe:<nil>}], want home, two held squat poses, home

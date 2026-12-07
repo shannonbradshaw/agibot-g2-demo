@@ -1,0 +1,8 @@
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/demo_test.go:494:8: torso.onPath undefined (type *fakeLimb has no field or method onPath)
+motiondemo/run_test.go:61:7: f.drift undefined (type *fakeLimb has no field or method drift)
+motiondemo/run_test.go:62:17: f.drift undefined (type *fakeLimb has no field or method drift)
+motiondemo/run_test.go:63:5: f.drift undefined (type *fakeLimb has no field or method drift)
+motiondemo/run_test.go:79:16: f.onPath undefined (type *fakeLimb has no field or method onPath)
+motiondemo/run_test.go:216:3: unknown field ReachToleranceDeg in struct literal of type Pace
+motiondemo/run_test.go:216:27: unknown field SettlePoll in struct literal of type Pace

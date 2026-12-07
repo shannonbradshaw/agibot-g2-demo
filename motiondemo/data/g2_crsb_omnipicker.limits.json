@@ -1,0 +1,141 @@
+{
+  "model": "g2_crsb_omnipicker",
+  "license": "CC-BY-NC-SA-4.0",
+  "credit": "Joint names and limits from AgiBot's G2_crsB_omnipicker robot files (Hugging Face agibot-world/GenieSimAssets at 34e5a838eaf4a1fa69d947c395bc8f44bc0cda56), read by shannonbradshaw/agibot-g2-sim.",
+  "source": "shannonbradshaw/agibot-g2-sim@d110bd3528ca04b259b2e2849ad85788c405f2df:g2sim/data/g2_crsb_omnipicker.model.json",
+  "limbs": {
+    "torso": [
+      {
+        "name": "idx01_body_joint1",
+        "min_deg": -62.0055,
+        "max_deg": 0.0057
+      },
+      {
+        "name": "idx02_body_joint2",
+        "min_deg": -0.0057,
+        "max_deg": 152.0057
+      },
+      {
+        "name": "idx03_body_joint3",
+        "min_deg": -109.263,
+        "max_deg": 59.5303
+      },
+      {
+        "name": "idx04_body_joint4",
+        "min_deg": -25.0039,
+        "max_deg": 25.0039
+      },
+      {
+        "name": "idx05_body_joint5",
+        "min_deg": -174.5,
+        "max_deg": 174.5
+      }
+    ],
+    "head": [
+      {
+        "name": "idx11_head_joint1",
+        "min_deg": -44.748,
+        "max_deg": 44.748
+      },
+      {
+        "name": "idx12_head_joint2",
+        "min_deg": -8.6517,
+        "max_deg": 8.6517
+      },
+      {
+        "name": "idx13_head_joint3",
+        "min_deg": -1.0371,
+        "max_deg": 29.9714
+      }
+    ],
+    "left_arm": [
+      {
+        "name": "idx21_arm_l_joint1",
+        "min_deg": -176.0012,
+        "max_deg": 176.0012
+      },
+      {
+        "name": "idx22_arm_l_joint2",
+        "min_deg": -118.0006,
+        "max_deg": 118.0006
+      },
+      {
+        "name": "idx23_arm_l_joint3",
+        "min_deg": -176.0012,
+        "max_deg": 176.0012
+      },
+      {
+        "name": "idx24_arm_l_joint4",
+        "min_deg": -143.0045,
+        "max_deg": 58.0005
+      },
+      {
+        "name": "idx25_arm_l_joint5",
+        "min_deg": -176.0012,
+        "max_deg": 176.0012
+      },
+      {
+        "name": "idx26_arm_l_joint6",
+        "min_deg": -58.0005,
+        "max_deg": 58.0005
+      },
+      {
+        "name": "idx27_arm_l_joint7",
+        "min_deg": -88.0006,
+        "max_deg": 88.0006
+      }
+    ],
+    "right_arm": [
+      {
+        "name": "idx61_arm_r_joint1",
+        "min_deg": -176.0012,
+        "max_deg": 176.0012
+      },
+      {
+        "name": "idx62_arm_r_joint2",
+        "min_deg": -118.0006,
+        "max_deg": 118.0006
+      },
+      {
+        "name": "idx63_arm_r_joint3",
+        "min_deg": -176.0012,
+        "max_deg": 176.0012
+      },
+      {
+        "name": "idx64_arm_r_joint4",
+        "min_deg": -143.0045,
+        "max_deg": 58.0005
+      },
+      {
+        "name": "idx65_arm_r_joint5",
+        "min_deg": -176.0012,
+        "max_deg": 176.0012
+      },
+      {
+        "name": "idx66_arm_r_joint6",
+        "min_deg": -58.0005,
+        "max_deg": 58.0005
+      },
+      {
+        "name": "idx67_arm_r_joint7",
+        "min_deg": -88.0006,
+        "max_deg": 88.0006
+      }
+    ]
+  },
+  "sweep_deg": {
+    "torso": [
+      null,
+      {
+        "min_deg": 0.0,
+        "max_deg": 75.0
+      },
+      {
+        "min_deg": -60.0,
+        "max_deg": 56.0
+      },
+      null,
+      null
+    ]
+  }
+}

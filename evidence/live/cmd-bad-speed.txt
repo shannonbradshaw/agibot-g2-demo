@@ -1,0 +1,2 @@
+The service refused the command. The client received:
+(<Status.UNKNOWN: 2>, 'speed must be above 0 and at most 1, got 3', None)

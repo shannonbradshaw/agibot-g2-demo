@@ -1,0 +1,273 @@
+{
+ "command": {
+  "command": "run",
+  "routine": "drive"
+ },
+ "reply": {
+  "skipped": [],
+  "routine": "drive",
+  "speed": 0.5,
+  "run_id": "20261207T165157-7",
+  "margin": 0.05,
+  "steps": 8.0
+ },
+ "reply_seconds": 0.415,
+ "stills": [
+  {
+   "file": "drive-01.jpg",
+   "t_s": 0.8,
+   "step": 1.0,
+   "step_name": "home"
+  },
+  {
+   "file": "drive-02.jpg",
+   "t_s": 2.1,
+   "step": 2.0,
+   "step_name": "drive forward 500 mm"
+  },
+  {
+   "file": "drive-03.jpg",
+   "t_s": 3.3,
+   "step": 2.0,
+   "step_name": "drive forward 500 mm"
+  },
+  {
+   "file": "drive-04.jpg",
+   "t_s": 4.5,
+   "step": 2.0,
+   "step_name": "drive forward 500 mm"
+  },
+  {
+   "file": "drive-05.jpg",
+   "t_s": 5.8,
+   "step": 2.0,
+   "step_name": "drive forward 500 mm"
+  },
+  {
+   "file": "drive-06.jpg",
+   "t_s": 7.0,
+   "step": 2.0,
+   "step_name": "drive forward 500 mm"
+  },
+  {
+   "file": "drive-07.jpg",
+   "t_s": 8.3,
+   "step": 3.0,
+   "step_name": "drive back 500 mm"
+  },
+  {
+   "file": "drive-08.jpg",
+   "t_s": 9.5,
+   "step": 3.0,
+   "step_name": "drive back 500 mm"
+  },
+  {
+   "file": "drive-09.jpg",
+   "t_s": 10.8,
+   "step": 3.0,
+   "step_name": "drive back 500 mm"
+  },
+  {
+   "file": "drive-10.jpg",
+   "t_s": 12.0,
+   "step": 3.0,
+   "step_name": "drive back 500 mm"
+  },
+  {
+   "file": "drive-11.jpg",
+   "t_s": 13.3,
+   "step": 4.0,
+   "step_name": "turn left 90 deg"
+  },
+  {
+   "file": "drive-12.jpg",
+   "t_s": 14.5,
+   "step": 4.0,
+   "step_name": "turn left 90 deg"
+  },
+  {
+   "file": "drive-13.jpg",
+   "t_s": 15.7,
+   "step": 4.0,
+   "step_name": "turn left 90 deg"
+  },
+  {
+   "file": "drive-14.jpg",
+   "t_s": 17.0,
+   "step": 4.0,
+   "step_name": "turn left 90 deg"
+  },
+  {
+   "file": "drive-15.jpg",
+   "t_s": 18.1,
+   "step": 4.0,
+   "step_name": "turn left 90 deg"
+  },
+  {
+   "file": "drive-16.jpg",
+   "t_s": 19.3,
+   "step": 4.0,
+   "step_name": "turn left 90 deg"
+  },
+  {
+   "file": "drive-17.jpg",
+   "t_s": 20.7,
+   "step": 5.0,
+   "step_name": "turn right 90 deg"
+  },
+  {
+   "file": "drive-18.jpg",
+   "t_s": 21.9,
+   "step": 5.0,
+   "step_name": "turn right 90 deg"
+  },
+  {
+   "file": "drive-19.jpg",
+   "t_s": 23.2,
+   "step": 5.0,
+   "step_name": "turn right 90 deg"
+  },
+  {
+   "file": "drive-20.jpg",
+   "t_s": 24.5,
+   "step": 5.0,
+   "step_name": "turn right 90 deg"
+  },
+  {
+   "file": "drive-21.jpg",
+   "t_s": 25.8,
+   "step": 5.0,
+   "step_name": "turn right 90 deg"
+  },
+  {
+   "file": "drive-22.jpg",
+   "t_s": 27.1,
+   "step": 5.0,
+   "step_name": "turn right 90 deg"
+  },
+  {
+   "file": "drive-23.jpg",
+   "t_s": 28.4,
+   "step": 6.0,
+   "step_name": "strafe right 250 mm"
+  },
+  {
+   "file": "drive-24.jpg",
+   "t_s": 29.7,
+   "step": 6.0,
+   "step_name": "strafe right 250 mm"
+  },
+  {
+   "file": "drive-25.jpg",
+   "t_s": 31.0,
+   "step": 7.0,
+   "step_name": "strafe left 250 mm"
+  },
+  {
+   "file": "drive-26.jpg",
+   "t_s": 32.2,
+   "step": 7.0,
+   "step_name": "strafe left 250 mm"
+  },
+  {
+   "file": "drive-27.jpg",
+   "t_s": 33.5,
+   "step": 8.0,
+   "step_name": "home"
+  },
+  {
+   "file": "drive-end.jpg",
+   "t_s": 34.1,
+   "step_name": "after the routine"
+  }
+ ],
+ "base_track": [
+  {
+   "t_s": 0.5,
+   "at": "start of step 1: home",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 2.0,
+   "at": "start of step 2: drive forward 500 mm",
+   "heading_deg": 0.4,
+   "north_m": -0.006,
+   "east_m": 0.011
+  },
+  {
+   "t_s": 7.6,
+   "at": "start of step 3: drive back 500 mm",
+   "heading_deg": 0.4,
+   "north_m": 0.041,
+   "east_m": 0.501
+  },
+  {
+   "t_s": 12.6,
+   "at": "start of step 4: turn left 90 deg",
+   "heading_deg": -2.2,
+   "north_m": -0.017,
+   "east_m": 0.005
+  },
+  {
+   "t_s": 20.5,
+   "at": "start of step 5: turn right 90 deg",
+   "heading_deg": 86.6,
+   "north_m": 0.007,
+   "east_m": 0.004
+  },
+  {
+   "t_s": 27.7,
+   "at": "start of step 6: strafe right 250 mm",
+   "heading_deg": -3.1,
+   "north_m": -0.012,
+   "east_m": -0.001
+  },
+  {
+   "t_s": 30.3,
+   "at": "start of step 7: strafe left 250 mm",
+   "heading_deg": -1.7,
+   "north_m": -0.205,
+   "east_m": -0.014
+  },
+  {
+   "t_s": 32.8,
+   "at": "start of step 8: home",
+   "heading_deg": -3.0,
+   "north_m": 0.005,
+   "east_m": -0.004
+  },
+  {
+   "t_s": 34.1,
+   "at": "after the routine",
+   "heading_deg": -3.0,
+   "north_m": 0.004,
+   "east_m": -0.004
+  }
+ ],
+ "wall_seconds": 34.1,
+ "final_status": {
+  "speed": 0.5,
+  "step_name": "home",
+  "step": 8.0,
+  "floor_check": "passed",
+  "last_error": "",
+  "routine": "drive",
+  "steps": 8.0,
+  "report": [],
+  "progress": 1.0,
+  "skipped": [],
+  "limits_source": {
+   "head": "kinematics",
+   "right_arm": "kinematics",
+   "left_arm": "kinematics",
+   "torso": "kinematics"
+  },
+  "run_id": "20261207T165157-7",
+  "state": "done",
+  "margin": 0.05,
+  "notes": [],
+  "elapsed_s": 33.516877399
+ }
+}

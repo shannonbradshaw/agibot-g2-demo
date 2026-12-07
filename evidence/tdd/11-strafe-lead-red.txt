@@ -1,0 +1,5 @@
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/run_test.go:219:94: unknown field StrafeLeadSec in struct literal of type Pace
+motiondemo/service_test.go:53:136: s.StrafeLeadSec undefined (type Settings has no field or method StrafeLeadSec)
+motiondemo/service_test.go:99:43: s.StrafeLeadSec undefined (type Settings has no field or method StrafeLeadSec)
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo [build failed]

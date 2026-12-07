@@ -1,0 +1,12 @@
+{
+ "stopped": true,
+ "components": [
+  "base",
+  "head",
+  "left-arm",
+  "left-gripper",
+  "right-arm",
+  "right-gripper",
+  "torso"
+ ]
+}

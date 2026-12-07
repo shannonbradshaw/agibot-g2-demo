@@ -1,0 +1,74 @@
+reply in 0.45 s: {"run_id": "20261207T165257-10", "speed": 1.0, "steps": 72.0, "margin": 0.05, "skipped": [], "routine": "range-of-motion"}
+  [   0.6s] step 1/72 home
+  [   2.0s] step 2/72 left_arm joint 1 to near min (-158.4 deg)
+  [  10.2s] step 3/72 left_arm joint 1 to near max (158.4 deg)
+  [  25.7s] step 4/72 left_arm joint 1 back to home
+  [  34.0s] step 5/72 left_arm joint 2 to near min (-106.2 deg)
+  [  40.0s] step 6/72 left_arm joint 2 to near max (106.2 deg)
+  [  51.0s] step 7/72 left_arm joint 2 back to home
+  [  56.6s] step 8/72 left_arm joint 3 to near min (-158.4 deg)
+  [  65.0s] step 9/72 left_arm joint 3 to near max (158.4 deg)
+  [  80.5s] step 10/72 left_arm joint 3 back to home
+  [  88.4s] step 11/72 left_arm joint 4 to near min (-133.0 deg)
+  [  97.4s] step 12/72 left_arm joint 4 to near max (48.0 deg)
+  [ 106.9s] step 13/72 left_arm joint 4 back to home
+  [ 109.7s] step 14/72 left_arm joint 5 to near min (-158.4 deg)
+  [ 118.1s] step 15/72 left_arm joint 5 to near max (158.4 deg)
+  [ 133.5s] step 16/72 left_arm joint 5 back to home
+  [ 141.9s] step 17/72 left_arm joint 6 to near min (-52.2 deg)
+  [ 145.4s] step 18/72 left_arm joint 6 to near max (52.2 deg)
+  [ 151.4s] step 19/72 left_arm joint 6 back to home
+  [ 155.0s] step 20/72 left_arm joint 7 to near min (-79.2 deg)
+  [ 159.4s] step 21/72 left_arm joint 7 to near max (79.2 deg)
+  [ 167.7s] step 22/72 left_arm joint 7 back to home
+  [ 172.7s] step 23/72 right_arm joint 1 to near min (-158.4 deg)
+  [ 180.5s] step 24/72 right_arm joint 1 to near max (158.4 deg)
+  [ 196.2s] step 25/72 right_arm joint 1 back to home
+  [ 204.4s] step 26/72 right_arm joint 2 to near min (-106.2 deg)
+  [ 210.1s] step 27/72 right_arm joint 2 to near max (106.2 deg)
+  [ 220.6s] step 28/72 right_arm joint 2 back to home
+  [ 226.4s] step 29/72 right_arm joint 3 to near min (-158.4 deg)
+  [ 234.6s] step 30/72 right_arm joint 3 to near max (158.4 deg)
+  [ 249.9s] step 31/72 right_arm joint 3 back to home
+  [ 257.8s] step 32/72 right_arm joint 4 to near min (-133.0 deg)
+  [ 264.9s] step 33/72 right_arm joint 4 to near max (48.0 deg)
+  [ 274.5s] step 34/72 right_arm joint 4 back to home
+  [ 277.5s] step 35/72 right_arm joint 5 to near min (-158.4 deg)
+  [ 285.7s] step 36/72 right_arm joint 5 to near max (158.4 deg)
+  [ 301.4s] step 37/72 right_arm joint 5 back to home
+  [ 309.2s] step 38/72 right_arm joint 6 to near min (-52.2 deg)
+  [ 312.6s] step 39/72 right_arm joint 6 to near max (52.2 deg)
+  [ 318.8s] step 40/72 right_arm joint 6 back to home
+  [ 322.1s] step 41/72 right_arm joint 7 to near min (-79.2 deg)
+  [ 327.3s] step 42/72 right_arm joint 7 to near max (79.2 deg)
+  [ 335.5s] step 43/72 right_arm joint 7 back to home
+  [ 340.2s] step 44/72 torso joint 1 to near min (-58.9 deg)
+  [ 343.5s] step 45/72 torso joint 1 to near max (-3.1 deg)
+  [ 346.8s] step 46/72 torso joint 1 back to home
+  [ 347.7s] step 47/72 torso joint 2 to near min (7.6 deg)
+  [ 348.9s] step 48/72 torso joint 2 toward max, limited by sweep_deg (75.0 deg)
+  [ 353.3s] step 49/72 torso joint 2 back to home
+  [ 358.5s] step 50/72 torso joint 3 toward min, limited by sweep_deg (-60.0 deg)
+  [ 362.3s] step 51/72 torso joint 3 to near max (51.1 deg)
+  [ 368.0s] step 52/72 torso joint 3 back to home
+  [ 371.4s] step 53/72 torso joint 4 to near min (-22.5 deg)
+  [ 373.6s] step 54/72 torso joint 4 to near max (22.5 deg)
+  [ 376.4s] step 55/72 torso joint 4 back to home
+  [ 378.3s] step 56/72 torso joint 5 to near min (-157.1 deg)
+  [ 387.0s] step 57/72 torso joint 5 to near max (157.1 deg)
+  [ 402.2s] step 58/72 torso joint 5 back to home
+  [ 410.2s] step 59/72 head joint 1 to near min (-40.3 deg)
+  [ 413.0s] step 60/72 head joint 1 to near max (40.3 deg)
+  [ 417.9s] step 61/72 head joint 1 back to home
+  [ 420.5s] step 62/72 head joint 2 to near min (-7.8 deg)
+  [ 422.2s] step 63/72 head joint 2 to near max (7.8 deg)
+  [ 423.9s] step 64/72 head joint 2 back to home
+  [ 425.1s] step 65/72 head joint 3 to near min (0.5 deg)
+  [ 425.7s] step 66/72 head joint 3 to near max (28.4 deg)
+  [ 428.0s] step 67/72 head joint 3 back to home
+  [ 430.5s] step 68/72 left_gripper close
+  [ 431.2s] step 69/72 left_gripper open
+  [ 431.8s] step 70/72 right_gripper close
+  [ 432.4s] step 71/72 right_gripper open
+  [ 433.0s] step 72/72 home
+final: done error:  wall 434.7 s, stills 44

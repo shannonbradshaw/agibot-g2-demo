@@ -1,0 +1,80 @@
+{
+ "module_version": "0.1.0 (before sweep_deg, squat and the floor check existed)",
+ "service_attributes": {
+  "left_arm": "",
+  "right_arm": ""
+ },
+ "command": {
+  "command": "run",
+  "routine": "range-of-motion",
+  "speed": 1
+ },
+ "reply": {
+  "speed": 1.0,
+  "skipped": [
+   "left_arm",
+   "right_arm"
+  ],
+  "margin": 0.05,
+  "steps": 30.0,
+  "routine": "range-of-motion",
+  "run_id": "20261207T160324-2"
+ },
+ "wall_seconds": 77.4,
+ "final_status": {
+  "last_error": "step 6 of 30 (torso joint 2 to near max (144.4 deg)): torso: rpc error: code = Unknown desc = TimeoutError - arm torso did not reach target within 30.0s (stuck joints: j1: at 124.1 want 124.9) - file_name='/root/.viam/packages/data/module/<id>-isaac-sim-linkbase-0_0_7-rc4_linkbase_1-linux-amd64/src/isaac_module/models/arm.py' func_name='move_to_joint_positions' line_num=430",
+  "run_id": "20261207T160324-2",
+  "elapsed_s": 77.136758495,
+  "margin": 0.05,
+  "step_name": "torso joint 2 to near max (144.4 deg)",
+  "limits_source": {
+   "head": "kinematics",
+   "torso": "kinematics"
+  },
+  "routine": "range-of-motion",
+  "step": 6.0,
+  "state": "failed",
+  "skipped": [
+   "left_arm",
+   "right_arm"
+  ],
+  "report": [
+   {
+    "end": "min",
+    "target_deg": -58.904932025039486,
+    "limb": "torso",
+    "joint": 1.0,
+    "reached_deg": -59.031972618964545
+   },
+   {
+    "joint": 1.0,
+    "limb": "torso",
+    "end": "max",
+    "target_deg": -3.094831559471593,
+    "reached_deg": -2.954615397438575
+   },
+   {
+    "joint": 2.0,
+    "target_deg": 7.5948422543164185,
+    "limb": "torso",
+    "end": "min",
+    "reached_deg": 7.718013016824151
+   }
+  ],
+  "steps": 30.0,
+  "progress": 0.16666666666666666,
+  "speed": 1.0
+ },
+ "torso_joints_after_deg": [
+  -0.29,
+  123.96,
+  -0.0,
+  0.03,
+  0.02
+ ],
+ "torso_end_position_in_base_frame_mm": [
+  540.4,
+  -0.1,
+  210.7
+ ]
+}

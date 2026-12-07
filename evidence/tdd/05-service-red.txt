@@ -1,0 +1,7 @@
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/service_test.go:18:45: undefined: Config
+motiondemo/service_test.go:20:11: undefined: Config
+motiondemo/service_test.go:125:49: undefined: Model
+motiondemo/service_test.go:128:14: undefined: newService
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo [build failed]
+FAIL

@@ -1,0 +1,79 @@
+{
+ "command": {
+  "command": "home"
+ },
+ "reply": {
+  "routine": "home",
+  "run_id": "20261207T173507-1",
+  "skipped": [],
+  "margin": 0.05,
+  "steps": 1.0,
+  "speed": 0.5,
+  "floor_check": "passed"
+ },
+ "reply_seconds": 0.488,
+ "stills": [
+  {
+   "file": "home-01.jpg",
+   "t_s": 0.9,
+   "step": 1.0,
+   "step_name": "home"
+  },
+  {
+   "file": "home-02.jpg",
+   "t_s": 4.3,
+   "step": 1.0,
+   "step_name": "home"
+  },
+  {
+   "file": "home-end.jpg",
+   "t_s": 5.4,
+   "step_name": "after the routine"
+  }
+ ],
+ "base_track": [
+  {
+   "t_s": 0.6,
+   "at": "start of step 1: home",
+   "heading_deg": 0.2,
+   "north_m": -0.005,
+   "east_m": 0.007
+  },
+  {
+   "t_s": 5.4,
+   "at": "after the routine",
+   "heading_deg": 0.2,
+   "north_m": -0.005,
+   "east_m": 0.007
+  }
+ ],
+ "wall_seconds": 5.4,
+ "final_status": {
+  "limits_source": {
+   "torso": "kinematics",
+   "left_arm": "kinematics",
+   "right_arm": "kinematics",
+   "head": "kinematics"
+  },
+  "report": [],
+  "run_id": "20261207T173507-1",
+  "step_name": "home",
+  "state": "done",
+  "margin": 0.05,
+  "elapsed_s": 4.64356829,
+  "warnings": [],
+  "skipped": [],
+  "speed": 0.5,
+  "last_error": "",
+  "progress": 1.0,
+  "notes": [
+   "head joint 1: accepted up to 0.0 deg from the target in 1 moves; the limb had settled and the arm had not reported the move done",
+   "left_arm joint 3: accepted up to 0.1 deg from the target in 1 moves; the limb had settled and the arm had not reported the move done",
+   "torso joint 1: accepted up to 0.1 deg from the target in 1 moves; the limb had settled and the arm had not reported the move done"
+  ],
+  "routine": "home",
+  "step": 1.0,
+  "steps": 1.0,
+  "floor_check": "passed"
+ }
+}

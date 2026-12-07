@@ -1,0 +1,109 @@
+{
+ "command": {
+  "command": "run",
+  "routine": "bow"
+ },
+ "reply": {
+  "run_id": "20261207T165042-4",
+  "routine": "bow",
+  "steps": 3.0,
+  "skipped": [],
+  "speed": 0.5,
+  "margin": 0.05
+ },
+ "reply_seconds": 0.505,
+ "stills": [
+  {
+   "file": "bow-01.jpg",
+   "t_s": 0.9,
+   "step": 1.0,
+   "step_name": "home"
+  },
+  {
+   "file": "bow-02.jpg",
+   "t_s": 3.3,
+   "step": 2.0,
+   "step_name": "bow"
+  },
+  {
+   "file": "bow-03.jpg",
+   "t_s": 5.6,
+   "step": 2.0,
+   "step_name": "bow"
+  },
+  {
+   "file": "bow-04.jpg",
+   "t_s": 8.0,
+   "step": 3.0,
+   "step_name": "home"
+  },
+  {
+   "file": "bow-05.jpg",
+   "t_s": 10.3,
+   "step": 3.0,
+   "step_name": "home"
+  },
+  {
+   "file": "bow-end.jpg",
+   "t_s": 11.4,
+   "step_name": "after the routine"
+  }
+ ],
+ "base_track": [
+  {
+   "t_s": 0.6,
+   "at": "start of step 1: home",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 2.1,
+   "at": "start of step 2: bow",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 7.3,
+   "at": "start of step 3: home",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 11.5,
+   "at": "after the routine",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  }
+ ],
+ "wall_seconds": 11.4,
+ "final_status": {
+  "last_error": "",
+  "routine": "bow",
+  "elapsed_s": 10.855064718,
+  "notes": [
+   "head joint 3: accepted up to 0.0 deg from the target in 1 moves; the limb had settled and the arm had not reported the move done",
+   "right_arm joint 3: accepted up to 0.1 deg from the target in 1 moves; the limb had settled and the arm had not reported the move done"
+  ],
+  "floor_check": "passed",
+  "steps": 3.0,
+  "margin": 0.05,
+  "limits_source": {
+   "right_arm": "kinematics",
+   "left_arm": "kinematics",
+   "torso": "kinematics",
+   "head": "kinematics"
+  },
+  "step": 3.0,
+  "state": "done",
+  "progress": 1.0,
+  "speed": 0.5,
+  "step_name": "home",
+  "skipped": [],
+  "run_id": "20261207T165042-4",
+  "report": []
+ }
+}

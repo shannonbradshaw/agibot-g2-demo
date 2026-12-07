@@ -1,0 +1,176 @@
+{
+ "command": {
+  "command": "run",
+  "routine": "look-around"
+ },
+ "reply": {
+  "skipped": [],
+  "routine": "look-around",
+  "run_id": "20261207T165013-3",
+  "steps": 7.0,
+  "speed": 0.5,
+  "margin": 0.05
+ },
+ "reply_seconds": 0.464,
+ "stills": [
+  {
+   "file": "look-around-01.jpg",
+   "t_s": 0.9,
+   "step": 1.0,
+   "step_name": "home"
+  },
+  {
+   "file": "look-around-02.jpg",
+   "t_s": 3.3,
+   "step": 2.0,
+   "step_name": "look left"
+  },
+  {
+   "file": "look-around-03.jpg",
+   "t_s": 5.5,
+   "step": 2.0,
+   "step_name": "look left"
+  },
+  {
+   "file": "look-around-04.jpg",
+   "t_s": 7.9,
+   "step": 3.0,
+   "step_name": "look right"
+  },
+  {
+   "file": "look-around-05.jpg",
+   "t_s": 10.2,
+   "step": 3.0,
+   "step_name": "look right"
+  },
+  {
+   "file": "look-around-06.jpg",
+   "t_s": 12.5,
+   "step": 3.0,
+   "step_name": "look right"
+  },
+  {
+   "file": "look-around-07.jpg",
+   "t_s": 14.8,
+   "step": 4.0,
+   "step_name": "look down"
+  },
+  {
+   "file": "look-around-08.jpg",
+   "t_s": 17.1,
+   "step": 4.0,
+   "step_name": "look down"
+  },
+  {
+   "file": "look-around-09.jpg",
+   "t_s": 19.4,
+   "step": 5.0,
+   "step_name": "tilt left"
+  },
+  {
+   "file": "look-around-10.jpg",
+   "t_s": 21.8,
+   "step": 5.0,
+   "step_name": "tilt left"
+  },
+  {
+   "file": "look-around-11.jpg",
+   "t_s": 24.1,
+   "step": 6.0,
+   "step_name": "tilt right"
+  },
+  {
+   "file": "look-around-12.jpg",
+   "t_s": 26.5,
+   "step": 7.0,
+   "step_name": "home"
+  },
+  {
+   "file": "look-around-end.jpg",
+   "t_s": 27.1,
+   "step_name": "after the routine"
+  }
+ ],
+ "base_track": [
+  {
+   "t_s": 0.6,
+   "at": "start of step 1: home",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 2.0,
+   "at": "start of step 2: look left",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 6.7,
+   "at": "start of step 3: look right",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 14.7,
+   "at": "start of step 4: look down",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 19.3,
+   "at": "start of step 5: tilt left",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 22.4,
+   "at": "start of step 6: tilt right",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 24.8,
+   "at": "start of step 7: home",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  },
+  {
+   "t_s": 27.2,
+   "at": "after the routine",
+   "heading_deg": 0.3,
+   "north_m": -0.006,
+   "east_m": 0.01
+  }
+ ],
+ "wall_seconds": 27.1,
+ "final_status": {
+  "step": 7.0,
+  "speed": 0.5,
+  "notes": [],
+  "limits_source": {
+   "right_arm": "kinematics",
+   "head": "kinematics",
+   "left_arm": "kinematics",
+   "torso": "kinematics"
+  },
+  "steps": 7.0,
+  "routine": "look-around",
+  "run_id": "20261207T165013-3",
+  "progress": 1.0,
+  "floor_check": "passed",
+  "step_name": "home",
+  "report": [],
+  "state": "done",
+  "last_error": "",
+  "margin": 0.05,
+  "elapsed_s": 26.09265533,
+  "skipped": []
+ }
+}
