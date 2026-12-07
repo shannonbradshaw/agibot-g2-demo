@@ -63,6 +63,9 @@ type LimbLimits struct {
 type Listing struct {
 	Name  string             `json:"model"`
 	Limbs map[string][]Limit `json:"limbs"`
+	// Sweep is the default range-of-motion window per joint for this robot:
+	// nil for a joint that can sweep its whole range alone.
+	Sweep map[string][]*Limit `json:"sweep_deg"`
 }
 
 //go:embed data/*.limits.json

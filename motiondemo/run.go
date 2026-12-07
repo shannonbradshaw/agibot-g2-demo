@@ -71,6 +71,7 @@ type ProbeResult struct {
 	End        string
 	TargetDeg  float64
 	ReachedDeg float64
+	Window     *Limit // set when sweep_deg limited the target
 }
 
 // Observer receives progress from Execute. Any field may be nil.
@@ -190,7 +191,7 @@ func executeStep(ctx context.Context, hw Hardware, step Step, pace Pace, obs *Ob
 			return fmt.Errorf("%s reports %d joints; the step measures joint %d", p.Role, len(now), p.Joint+1)
 		}
 		obs.Probe(ProbeResult{
-			Role: p.Role, Joint: p.Joint, End: p.End,
+			Role: p.Role, Joint: p.Joint, End: p.End, Window: p.Window,
 			TargetDeg: step.Joints[p.Role][p.Joint], ReachedDeg: now[p.Joint] * 180 / math.Pi,
 		})
 	}

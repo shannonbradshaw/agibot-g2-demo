@@ -4,9 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"sync"
 	"time"
+
+	"github.com/golang/geo/r3"
+	"go.viam.com/rdk/referenceframe"
+	"go.viam.com/rdk/spatialmath"
 )
 
 // Commands are the DoCommands the service answers.
@@ -26,7 +31,11 @@ type Settings struct {
 	LimitsDeg       map[string][]*Limit             // per-joint overrides; nil keeps the model's
 	Home            map[string][]float64            // home_deg
 	Poses           map[string]map[string][]float64 // poses
+	Sweep           map[string][]*Limit             // sweep_deg: range-of-motion windows
 	Listing         *Listing                        // fallback limits; nil for none
+	MinClearanceMm  float64                         // floor check; 0 turns it off
+	TorsoTopMm      float64                         // highest point above the torso's end frame
+	FloorZMm        float64                         // the floor's height in the torso's frame
 	MaxJointDegS    float64                         // joint speed at speed 1
 	MaxBaseMmS      float64                         // base speed at speed 1
 	MaxBaseDegS     float64                         // base turn rate at speed 1
@@ -46,6 +55,7 @@ func DefaultSettings() Settings {
 		Names:        DefaultNames(),
 		MaxJointDegS: 40, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50,
 		DefaultSpeed: 0.5, DefaultMargin: 0.05,
+		MinClearanceMm: 300, TorsoTopMm: 750, FloorZMm: -40,
 		Strafe: true, DriveDistanceMm: 500, DriveAngleDeg: 90,
 		Now: time.Now, Sleep: RealSleep,
 	}
@@ -80,6 +90,7 @@ type runState struct {
 	lastError string
 	skipped   []string
 	sources   map[string]string
+	floor     string
 	report    []ProbeResult
 	started   time.Time
 	ended     time.Time
@@ -166,7 +177,7 @@ func (d *Demo) robot(ctx context.Context) (Robot, error) {
 	r := Robot{
 		Limits: map[string]LimbLimits{}, Grippers: map[string]bool{},
 		HasBase: d.hw.Base != nil, Strafe: d.settings.Strafe,
-		Home: d.settings.Home, Poses: d.settings.Poses,
+		Home: d.settings.Home, Poses: d.settings.Poses, Sweep: d.settings.Sweep,
 		DriveDistanceMm: d.settings.DriveDistanceMm, DriveAngleDeg: d.settings.DriveAngleDeg,
 	}
 	for _, role := range LimbRoles {
@@ -241,6 +252,10 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 		}
 		return nil, err
 	}
+	floor, err := d.floorCheck(ctx, steps)
+	if err != nil {
+		return nil, err
+	}
 	if running {
 		d.halt()
 	}
@@ -257,7 +272,7 @@ func (d *Demo) start(ctx context.Context, routine string, cmd map[string]interfa
 	d.state = "running"
 	d.run = runState{
 		id: id, routine: routine, speed: speed, margin: margin, steps: len(steps),
-		skipped: skipped, sources: sources, started: d.settings.Now(),
+		skipped: skipped, sources: sources, floor: floor, started: d.settings.Now(),
 	}
 	d.cancel, d.done = cancel, done
 	d.moved = map[string]bool{}
@@ -385,7 +400,7 @@ func (d *Demo) status() map[string]interface{} {
 		"state": d.state, "run_id": run.id, "routine": run.routine,
 		"step": float64(run.step), "steps": float64(run.steps), "step_name": run.stepName,
 		"progress": 0.0, "last_error": run.lastError, "skipped": toList(run.skipped),
-		"speed": run.speed, "margin": run.margin, "elapsed_s": 0.0,
+		"speed": run.speed, "margin": run.margin, "elapsed_s": 0.0, "floor_check": run.floor,
 	}
 	if run.steps > 0 {
 		out["progress"] = float64(run.completed) / float64(run.steps)
@@ -404,7 +419,12 @@ func (d *Demo) status() map[string]interface{} {
 	out["limits_source"] = sources
 	report := []interface{}{}
 	for _, r := range run.report {
+		note := ""
+		if r.Window != nil {
+			note = fmt.Sprintf("limited by sweep_deg: this joint sweeps %g to %g deg alone", r.Window.Min, r.Window.Max)
+		}
 		report = append(report, map[string]interface{}{
+			"note": note,
 			"limb": r.Role, "joint": float64(r.Joint + 1), "end": r.End,
 			"target_deg": r.TargetDeg, "reached_deg": r.ReachedDeg,
 		})
@@ -421,4 +441,72 @@ type MissingRoleError struct {
 
 func (e *MissingRoleError) Error() string {
 	return fmt.Sprintf("routine %s needs %s, which this machine does not have", e.Routine, e.Role)
+}
+
+// floorSamples is how many points of each torso move the floor check tests.
+const floorSamples = 8
+
+// torsoClearance returns how far above the floor the lower of two points is,
+// in mm, with the torso's joints at deg: the origin of the torso's end frame,
+// and the point TorsoTopMm along that frame's z axis (the top of the head).
+func (d *Demo) torsoClearance(model referenceframe.Model, deg []float64) (float64, error) {
+	end, err := model.Transform(toRad(deg))
+	if err != nil {
+		return 0, err
+	}
+	top := spatialmath.Compose(end, spatialmath.NewPoseFromPoint(r3.Vector{Z: d.settings.TorsoTopMm}))
+	return math.Min(end.Point().Z, top.Point().Z) - d.settings.FloorZMm, nil
+}
+
+// floorCheck refuses a plan that would bring the torso within MinClearanceMm
+// of the floor at any point of any step. It walks the torso through the steps
+// with the torso's own kinematic model, from where the torso is now. It
+// returns "passed", "off", or "skipped: <why>".
+func (d *Demo) floorCheck(ctx context.Context, steps []Step) (string, error) {
+	if d.settings.MinClearanceMm <= 0 {
+		return "off", nil
+	}
+	torso, ok := d.hw.Limbs[RoleTorso]
+	if !ok {
+		return "skipped: no torso", nil
+	}
+	model, err := torso.Kinematics(ctx)
+	if err != nil || model == nil {
+		return "skipped: the torso serves no kinematics", nil
+	}
+	now, err := torso.JointPositions(ctx, nil)
+	if err != nil {
+		return "", fmt.Errorf("%s joint positions: %w", RoleTorso, err)
+	}
+	at := toDeg(now)
+	for i, step := range steps {
+		target, moves := step.Joints[RoleTorso]
+		if !moves {
+			continue
+		}
+		if len(target) != len(at) {
+			return "", fmt.Errorf("%s reports %d joints; step %d has %d", RoleTorso, len(at), i+1, len(target))
+		}
+		for k := 1; k <= floorSamples; k++ {
+			pose := make([]float64, len(at))
+			for j := range at {
+				pose[j] = at[j] + float64(k)/floorSamples*(target[j]-at[j])
+			}
+			if i == 0 && k < floorSamples {
+				continue // the way from wherever the torso is now to home is not planned; only home itself is checked
+			}
+			clearance, err := d.torsoClearance(model, pose)
+			if err != nil {
+				return "skipped: " + err.Error(), nil
+			}
+			if clearance < d.settings.MinClearanceMm {
+				return "", fmt.Errorf(
+					"step %d (%s) would bring the torso or head within %.0f mm of the floor; the limit is min_clearance_mm = %.0f. "+
+						"Change the pose or sweep_deg, or set min_clearance_mm to 0 to turn the check off",
+					i+1, step.Label, clearance, d.settings.MinClearanceMm)
+			}
+		}
+		at = target
+	}
+	return "passed", nil
 }

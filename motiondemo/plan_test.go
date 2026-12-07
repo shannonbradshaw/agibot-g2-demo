@@ -52,7 +52,7 @@ func isHome(s Step, r Robot) bool {
 }
 
 func TestRoutinesListsEveryRoutineWithADescription(t *testing.T) {
-	want := []string{"range-of-motion", "wave", "look-around", "bow", "reach", "drive", "full-demo", "home"}
+	want := []string{"range-of-motion", "wave", "look-around", "bow", "squat", "reach", "drive", "full-demo", "home"}
 	got := Routines()
 	if len(got) != len(want) {
 		t.Fatalf("got %d routines, want %d", len(got), len(want))
@@ -201,6 +201,120 @@ func TestRangeOfMotionSkipsWhatIsMissing(t *testing.T) {
 	}
 }
 
+func TestLookAroundTurnsNodsAndTiltsTheHead(t *testing.T) {
+	r := testRobot()
+	r.Limits[RoleHead] = LimbLimits{Joints: []Limit{{Min: -40, Max: 40}, {Min: -8, Max: 8}, {Min: -1, Max: 30}}}
+	steps := mustPlan(t, "look-around", r, 0)
+	var labels []string
+	for _, s := range steps[1 : len(steps)-1] {
+		labels = append(labels, s.Label)
+	}
+	if got := strings.Join(labels, ","); got != "look left,look right,look down,tilt left,tilt right" {
+		t.Fatalf("steps = %s", got)
+	}
+	// G2 head: joint 1 turns (positive is left), joint 2 tilts (positive is right), joint 3 nods
+	// (positive is down); each pose goes as far as the joint allows
+	want := [][]float64{{40, 0, 0}, {-40, 0, 0}, {0, 0, 30}, {0, -8, 0}, {0, 8, 0}}
+	for i, w := range want {
+		got := steps[i+1].Joints[RoleHead]
+		for j := range w {
+			if !near(got[j], w[j]) {
+				t.Errorf("%s = %v, want %v", labels[i], got, w)
+				break
+			}
+		}
+	}
+}
+
+func g2Torso(t *testing.T) Robot {
+	t.Helper()
+	listing, err := LoadListing("g2_crsb_omnipicker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Robot{Limits: map[string]LimbLimits{RoleTorso: {Source: "listing", Joints: listing.Limbs[RoleTorso]}}}
+}
+
+func TestSquatTakesTheThreePitchJointsToTheirFarEndsWithTheBodyUpright(t *testing.T) {
+	r := g2Torso(t)
+	steps := mustPlan(t, "squat", r, 0.05)
+	if len(steps) != 3 || steps[1].PauseSec <= 0 {
+		t.Fatalf("squat = %+v, want home, a held squat, home", steps)
+	}
+	got := steps[1].Joints[RoleTorso]
+	limits := r.Limits[RoleTorso].Joints
+	lo1, _ := limits[0].Near(0.05)
+	_, hi2 := limits[1].Near(0.05)
+	if got[0] > lo1+2 || got[1] < hi2-2 {
+		t.Errorf("squat = %v; want joint 1 within 2 deg of %v and joint 2 within 2 deg of %v", got, lo1, hi2)
+	}
+	if got[2] > -80 {
+		t.Errorf("squat joint 3 = %v, want it folded back past -80", got[2])
+	}
+	// the three pitch joints cancel, so the body above them stays upright
+	if sum := got[0] + got[1] + got[2]; sum < -1.5 || sum > 1.5 {
+		t.Errorf("pitch joints sum to %v, want about 0", sum)
+	}
+}
+
+func TestSweepWindowsNarrowRangeOfMotionOnlyAndAreMarked(t *testing.T) {
+	r := testRobot() // joints span -100..100 and 0..50
+	r.Sweep = map[string][]*Limit{RoleTorso: {{Min: -20, Max: 200}, nil}}
+	steps := mustPlan(t, "range-of-motion", r, 0.1)
+	var j1, j2 []Step
+	for _, s := range steps {
+		if s.Probe != nil && s.Probe.Role == RoleTorso {
+			if s.Probe.Joint == 0 {
+				j1 = append(j1, s)
+			} else {
+				j2 = append(j2, s)
+			}
+		}
+	}
+	// the window cuts the low end to -20; its high end is past the margin, so the margin still rules
+	if got := j1[0].Joints[RoleTorso][0]; !near(got, -20) {
+		t.Errorf("near-min target = %v, want the window's -20", got)
+	}
+	if got := j1[1].Joints[RoleTorso][0]; !near(got, 80) {
+		t.Errorf("near-max target = %v, want the margin's 80", got)
+	}
+	if j1[0].Probe.Window == nil || *j1[0].Probe.Window != (Limit{-20, 200}) || !strings.Contains(j1[0].Label, "sweep_deg") {
+		t.Errorf("the limited step is not marked: %+v, %q", j1[0].Probe, j1[0].Label)
+	}
+	if j1[1].Probe.Window != nil || j2[0].Probe.Window != nil {
+		t.Error("a step the window did not change is marked limited")
+	}
+	// windows do not touch poses
+	r.Poses = map[string]map[string][]float64{"bow": {RoleTorso: {-60, 0}}}
+	if got := mustPlan(t, "bow", r, 0.1)[1].Joints[RoleTorso][0]; !near(got, -60) {
+		t.Errorf("bow joint 1 = %v, want -60: sweep_deg is for range-of-motion only", got)
+	}
+	r.Sweep = map[string][]*Limit{RoleTorso: {nil}}
+	if _, _, err := Plan("range-of-motion", r, 0.1); err == nil || !strings.Contains(err.Error(), "sweep_deg.torso") {
+		t.Errorf("wrong length: err = %v", err)
+	}
+}
+
+func TestTheG2ListingWindowsTheTwoTorsoJointsThatCannotSweepAlone(t *testing.T) {
+	listing, err := LoadListing("g2_crsb_omnipicker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	torso := listing.Sweep[RoleTorso]
+	if len(torso) != 5 || torso[0] != nil || torso[1] == nil || torso[2] == nil || torso[3] != nil || torso[4] != nil {
+		t.Fatalf("torso sweep windows = %v, want joints 2 and 3 only", torso)
+	}
+	for i, w := range []*Limit{torso[1], torso[2]} {
+		full := listing.Limbs[RoleTorso][i+1]
+		if w.Min < full.Min-0.01 || w.Max > full.Max+0.01 || w.Max-w.Min >= full.Max-full.Min {
+			t.Errorf("torso joint %d window %v is not inside its range %v", i+2, *w, full)
+		}
+	}
+	if len(listing.Sweep) != 1 {
+		t.Errorf("windows for %v; only the torso needs them", listing.Sweep)
+	}
+}
+
 func TestWaveMovesOneArmOnly(t *testing.T) {
 	r := testRobot()
 	steps := mustPlan(t, "wave", r, 0.1)
@@ -286,11 +400,12 @@ func TestARoutineNamesTheRoleItCannotDoWithout(t *testing.T) {
 		"wave":        func(r *Robot) { delete(r.Limits, RoleRightArm) },
 		"look-around": func(r *Robot) { delete(r.Limits, RoleHead) },
 		"bow":         func(r *Robot) { delete(r.Limits, RoleTorso) },
+		"squat":       func(r *Robot) { delete(r.Limits, RoleTorso) },
 		"reach":       func(r *Robot) { delete(r.Limits, RoleLeftArm) },
 		"drive":       func(r *Robot) { r.HasBase = false },
 	}
 	wantRole := map[string]string{
-		"wave": RoleRightArm, "look-around": RoleHead, "bow": RoleTorso, "reach": RoleLeftArm, "drive": RoleBase,
+		"wave": RoleRightArm, "look-around": RoleHead, "bow": RoleTorso, "squat": RoleTorso, "reach": RoleLeftArm, "drive": RoleBase,
 	}
 	for routine, remove := range cases {
 		r := testRobot()
@@ -306,7 +421,7 @@ func TestFullDemoIsEveryRoutineInOrderAndSkipsWhatItCannotDo(t *testing.T) {
 	r := testRobot()
 	full := mustPlan(t, "full-demo", r, 0.1)
 	want := 0
-	for _, name := range []string{"range-of-motion", "wave", "look-around", "bow", "reach", "drive"} {
+	for _, name := range []string{"range-of-motion", "wave", "look-around", "bow", "squat", "reach", "drive"} {
 		want += len(mustPlan(t, name, r, 0.1)) - 1 // each part's opening home is the previous part's closing one
 	}
 	if len(full) != want+1 {

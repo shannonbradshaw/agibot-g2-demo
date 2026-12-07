@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"go.viam.com/rdk/referenceframe"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -142,7 +143,7 @@ func TestRunReturnsAtOnceAndStatusFollowsTheRoutine(t *testing.T) {
 		t.Fatalf("state before any run = %v", got)
 	}
 	reply := r.do(t, run("look-around")) // returns although the head hangs in its second move
-	if reply["run_id"] == "" || reply["routine"] != "look-around" || reply["steps"].(float64) != 6 {
+	if reply["run_id"] == "" || reply["routine"] != "look-around" || reply["steps"].(float64) != 7 {
 		t.Fatalf("run reply = %v", reply)
 	}
 	<-started
@@ -150,11 +151,11 @@ func TestRunReturnsAtOnceAndStatusFollowsTheRoutine(t *testing.T) {
 	if status["state"] != "running" || status["routine"] != "look-around" || status["run_id"] != reply["run_id"] {
 		t.Errorf("status while running = %v", status)
 	}
-	if status["step"].(float64) != 2 || status["steps"].(float64) != 6 || status["step_name"] != "look left" {
-		t.Errorf("step = %v of %v (%v), want 2 of 6 (look left)", status["step"], status["steps"], status["step_name"])
+	if status["step"].(float64) != 2 || status["steps"].(float64) != 7 || status["step_name"] != "look left" {
+		t.Errorf("step = %v of %v (%v), want 2 of 7 (look left)", status["step"], status["steps"], status["step_name"])
 	}
-	if p := status["progress"].(float64); !near(p, 1.0/6) {
-		t.Errorf("progress = %v, want 1/6: one step done", p)
+	if p := status["progress"].(float64); !near(p, 1.0/7) {
+		t.Errorf("progress = %v, want 1/7: one step done", p)
 	}
 	r.limbs[RoleHead].mu.Lock()
 	r.limbs[RoleHead].onMove = nil
@@ -500,5 +501,102 @@ func TestCloseEndsARunningRoutine(t *testing.T) {
 	}
 	if r.limbs[RoleRightArm].stopCount() == 0 {
 		t.Error("Close did not stop the arm")
+	}
+}
+
+// torsoModel is a kinematic model with the G2 torso's link lengths: three
+// pitch joints, a roll and a yaw.
+func torsoModel(t *testing.T) referenceframe.Model {
+	t.Helper()
+	sva := []byte(`{"name":"torso","kinematic_param_type":"SVA",
+"links":[
+ {"id":"l0","parent":"world","translation":{"x":102,"y":0,"z":144}},
+ {"id":"l1","parent":"j1","translation":{"x":0,"y":0,"z":360}},
+ {"id":"l2","parent":"j2","translation":{"x":0,"y":0,"z":380}},
+ {"id":"l3","parent":"j3","translation":{"x":0,"y":0,"z":0}},
+ {"id":"l4","parent":"j4","translation":{"x":0,"y":0,"z":149}}],
+"joints":[
+ {"id":"j1","type":"revolute","parent":"l0","axis":{"x":0,"y":1,"z":0},"min":-62,"max":0.0057},
+ {"id":"j2","type":"revolute","parent":"l1","axis":{"x":0,"y":1,"z":0},"min":-0.0057,"max":152},
+ {"id":"j3","type":"revolute","parent":"l2","axis":{"x":0,"y":1,"z":0},"min":-109,"max":59.5},
+ {"id":"j4","type":"revolute","parent":"l3","axis":{"x":1,"y":0,"z":0},"min":-25,"max":25},
+ {"id":"j5","type":"revolute","parent":"l4","axis":{"x":0,"y":0,"z":1},"min":-174.5,"max":174.5}]}`)
+	model, err := referenceframe.UnmarshalModelJSON(sva, "torso")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return model
+}
+
+func TestRangeOfMotionMarksJointsLimitedBySweepDeg(t *testing.T) {
+	r := newRig(t, func(hw *Hardware, s *Settings) {
+		delete(hw.Limbs, RoleLeftArm)
+		delete(hw.Limbs, RoleRightArm)
+		delete(hw.Limbs, RoleTorso)
+		hw.Grippers = map[string]Gripper{}
+		s.Sweep = map[string][]*Limit{RoleHead: {nil, nil, {Min: 0, Max: 10}}}
+	})
+	cmd := run("range-of-motion")
+	cmd["speed"] = 1.0
+	r.do(t, cmd)
+	status := r.wait(t)
+	if status["state"] != "done" {
+		t.Fatalf("status = %v", status)
+	}
+	report := status["report"].([]interface{})
+	free := report[0].(map[string]interface{})
+	if free["note"] != "" {
+		t.Errorf("head joint 1 note = %q, want none", free["note"])
+	}
+	// head joint 3 spans -40..40 on the rig; the window keeps the sweep inside 0..10
+	limited := report[5].(map[string]interface{})
+	if limited["joint"].(float64) != 3 || limited["end"] != "max" || !near(limited["target_deg"].(float64), 10) {
+		t.Errorf("row = %v", limited)
+	}
+	if note := limited["note"].(string); !strings.Contains(note, "limited by sweep_deg") || !strings.Contains(note, "0 to 10") {
+		t.Errorf("note = %q, want the window", note)
+	}
+}
+
+func TestARoutineThatWouldPutTheTorsoOnTheFloorIsRefusedBeforeItMoves(t *testing.T) {
+	// the knee alone at 124 degrees is what put the G2 face down on the sandbox
+	fold := map[string]map[string][]float64{"bow": {RoleTorso: {0, 124, 0, 0, 0}}}
+	r := newRig(t, func(_ *Hardware, s *Settings) { s.Poses = fold })
+	r.limbs[RoleTorso].kinErr = nil
+	r.limbs[RoleTorso].model = torsoModel(t)
+	err := r.doErr(t, run("bow"))
+	for _, want := range []string{"floor", "bow", "min_clearance_mm"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
+	}
+	if r.limbs[RoleTorso].moveCount() != 0 || r.do(t, statusCmd)["state"] != "idle" {
+		t.Error("the refused routine moved the torso or changed the state")
+	}
+
+	// the squat folds the same knee further and stays upright: allowed
+	r.do(t, run("squat"))
+	status := r.wait(t)
+	if status["state"] != "done" || status["floor_check"] != "passed" {
+		t.Errorf("squat: state %v, floor_check %v, error %v", status["state"], status["floor_check"], status["last_error"])
+	}
+}
+
+func TestTheFloorCheckCanBeTurnedOffAndIsSkippedWithoutKinematics(t *testing.T) {
+	fold := map[string]map[string][]float64{"bow": {RoleTorso: {0, 124, 0, 0, 0}}}
+	off := newRig(t, func(_ *Hardware, s *Settings) { s.Poses, s.MinClearanceMm = fold, 0 })
+	off.limbs[RoleTorso].kinErr = nil
+	off.limbs[RoleTorso].model = torsoModel(t)
+	off.do(t, run("bow"))
+	if status := off.wait(t); status["state"] != "done" || status["floor_check"] != "off" {
+		t.Errorf("check off: %v", status)
+	}
+
+	// the rig's torso serves no kinematics unless a test gives it a model
+	blind := newRig(t, func(_ *Hardware, s *Settings) { s.Poses = fold })
+	blind.do(t, run("bow"))
+	status := blind.wait(t)
+	if got, _ := status["floor_check"].(string); status["state"] != "done" || !strings.HasPrefix(got, "skipped") {
+		t.Errorf("no kinematics: %v", status)
 	}
 }

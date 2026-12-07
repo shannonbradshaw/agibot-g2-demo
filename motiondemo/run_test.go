@@ -46,7 +46,8 @@ type fakeLimb struct {
 	options []*arm.MoveOptions
 	calls   int
 	stops   int
-	limits  []Limit // served as kinematics when set
+	limits  []Limit              // served as kinematics when set
+	model   referenceframe.Model // served as kinematics when set
 	kinErr  error
 	onMove  func(ctx context.Context, n int) error // n counts calls from 1
 	shortBy float64                                // stop this many degrees short of each target
@@ -98,6 +99,12 @@ func (f *fakeLimb) MoveThroughJointPositions(
 func (f *fakeLimb) Kinematics(context.Context) (referenceframe.Model, error) {
 	if f.kinErr != nil {
 		return nil, f.kinErr
+	}
+	if f.model != nil {
+		return f.model, nil
+	}
+	if f.model != nil {
+		return f.model, nil
 	}
 	if f.limits == nil {
 		return nil, errors.New("no kinematics")

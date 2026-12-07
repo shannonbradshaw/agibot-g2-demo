@@ -44,6 +44,12 @@ func TestAnEmptyConfigNamesTheFragmentsComponentsAsOptionalDependencies(t *testi
 	if s.Listing == nil || s.Listing.Name != "g2_crsb_omnipicker" {
 		t.Errorf("listing = %v, want the G2's by default", s.Listing)
 	}
+	if w := s.Sweep[RoleTorso]; len(w) != 5 || w[1] == nil {
+		t.Errorf("sweep windows = %v, want the G2 listing's by default", s.Sweep)
+	}
+	if s.MinClearanceMm != 300 || s.TorsoTopMm != 750 || s.FloorZMm != -40 {
+		t.Errorf("floor check defaults = %v, %v, %v", s.MinClearanceMm, s.TorsoTopMm, s.FloorZMm)
+	}
 	if s.DefaultSpeed != 0.5 || s.DefaultMargin != 0.05 || s.MaxJointDegS != 40 || s.WaypointHz != 50 || !s.Strafe {
 		t.Errorf("defaults = %+v", s)
 	}
@@ -54,6 +60,8 @@ func TestConfigRenamesAndTurnsOffRolesAndSetsEverythingElse(t *testing.T) {
 		"left_arm": "arm-l", "base": "", "model_listing": "",
 		"limits_deg": {"head": [[-10, 10], null, [-1, 20]]},
 		"home_deg": {"head": [1, 2, 3]},
+		"sweep_deg": {"torso": [null, [0, 90], null, null, null]},
+		"min_clearance_mm": 0, "torso_top_mm": 500, "floor_z_mm": -10,
 		"poses": {"bow": {"torso": [0, 0, 20, 0, 0]}},
 		"max_joint_deg_s": 25, "waypoint_hz": 20, "max_base_mm_s": 200, "max_base_deg_s": 30,
 		"default_speed": 0.3, "default_margin": 0.1,
@@ -78,6 +86,12 @@ func TestConfigRenamesAndTurnsOffRolesAndSetsEverythingElse(t *testing.T) {
 	if len(head) != 3 || *head[0] != (Limit{-10, 10}) || head[1] != nil || *head[2] != (Limit{-1, 20}) {
 		t.Errorf("limits_deg.head = %v", head)
 	}
+	if w := s.Sweep[RoleTorso]; len(w) != 5 || *w[1] != (Limit{0, 90}) || w[2] != nil {
+		t.Errorf("sweep_deg.torso = %v, want the config's in place of the listing's", w)
+	}
+	if s.MinClearanceMm != 0 || s.TorsoTopMm != 500 || s.FloorZMm != -10 {
+		t.Errorf("floor check = %v, %v, %v", s.MinClearanceMm, s.TorsoTopMm, s.FloorZMm)
+	}
 	if s.Home[RoleHead][2] != 3 || s.Poses["bow"][RoleTorso][2] != 20 {
 		t.Errorf("home = %v, poses = %v", s.Home, s.Poses)
 	}
@@ -91,6 +105,9 @@ func TestValidateRejectsWhatCannotWork(t *testing.T) {
 	cases := map[string]string{
 		`{"limits_deg": {"left_leg": [[0, 1]]}}`:    "left_leg",
 		`{"limits_deg": {"head": [[5, 5]]}}`:        "min",
+		`{"sweep_deg": {"base": [[0, 1]]}}`:         "base",
+		`{"sweep_deg": {"head": [[3, 1]]}}`:         "min",
+		`{"torso_top_mm": -1}`:                      "torso_top_mm",
 		`{"home_deg": {"base": [0]}}`:               "base",
 		`{"poses": {"moonwalk": {"torso": [0]}}}`:   "moonwalk",
 		`{"poses": {"bow": {"left_gripper": [0]}}}`: "left_gripper",

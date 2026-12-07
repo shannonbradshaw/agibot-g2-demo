@@ -2,6 +2,7 @@ package motiondemo
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 )
@@ -33,6 +34,9 @@ type Probe struct {
 	Role  string
 	Joint int    // index into the limb's joints
 	End   string // "min" or "max"
+	// Window is the sweep_deg window when it, not the joint limit and
+	// margin, set this step's target.
+	Window *Limit
 }
 
 // Step is one move of a routine. Everything in a step happens together; the
@@ -55,6 +59,7 @@ type Robot struct {
 	Strafe          bool                            // the base can move sideways
 	Home            map[string][]float64            // config: home_deg
 	Poses           map[string]map[string][]float64 // config: poses
+	Sweep           map[string][]*Limit             // sweep_deg: range-of-motion windows
 	DriveDistanceMm float64
 	DriveAngleDeg   float64
 }
@@ -70,8 +75,9 @@ func Routines() []RoutineInfo {
 	return []RoutineInfo{
 		{"range-of-motion", "Each joint of each limb, one at a time, from home to near its minimum, near its maximum and back: left arm, right arm, torso, head; then each gripper closes and opens."},
 		{"wave", "The right arm rises and waves three times."},
-		{"look-around", "The head looks left, right, up and down."},
+		{"look-around", "The head looks left, right and down, then tilts to each side."},
 		{"bow", "The torso bows forward, holds, and straightens."},
+		{"squat", "The torso's three pitch joints fold together to their far ends, the body staying upright over the base, hold, and stand up."},
 		{"reach", "Both arms reach forward together, the grippers close and open, and the arms return."},
 		{"drive", "The base drives forward and back, turns left and right, and strafes right and left if it can."},
 		{"full-demo", "Every routine above in order, ending at home."},
@@ -83,15 +89,22 @@ func Routines() []RoutineInfo {
 // a joint's limits is moved inside them, so "90" on a joint that reaches 45
 // means "as far as it goes". Config can replace any of them (poses).
 var defaultPoses = map[string]map[string][]float64{
-	"wave_up":    {RoleRightArm: {0, -60, 0, -90, 0, 0, 0}},
-	"wave_out":   {RoleRightArm: {0, -60, -30, -90, 0, 0, 0}},
-	"wave_in":    {RoleRightArm: {0, -60, 30, -90, 0, 0, 0}},
+	// right arm out to the side, forearm up; the elbow rocks the forearm
+	"wave_up":  {RoleRightArm: {0, 0, 90, -90, 0, 0, 0}},
+	"wave_out": {RoleRightArm: {0, 0, 90, -60, 0, 0, 0}},
+	"wave_in":  {RoleRightArm: {0, 0, 90, -115, 0, 0, 0}},
+	// head joint 1 turns (positive is left), 2 tilts (positive is right), 3 nods (positive is down)
 	"look_left":  {RoleHead: {90, 0, 0}},
 	"look_right": {RoleHead: {-90, 0, 0}},
-	"look_up":    {RoleHead: {0, 0, -90}},
 	"look_down":  {RoleHead: {0, 0, 90}},
-	"bow":        {RoleTorso: {0, 0, 30, 0, 0}},
-	"reach":      {RoleLeftArm: {90, 0, 0, 0, 0, 0, 0}, RoleRightArm: {-90, 0, 0, 0, 0, 0, 0}},
+	"tilt_left":  {RoleHead: {0, -90, 0}},
+	"tilt_right": {RoleHead: {0, 90, 0}},
+	// knees a little forward, hips back, upper body pitched forward
+	"bow": {RoleTorso: {-15, 30, 35, 0, 0}},
+	// torso joints 1 to 3 are pitch joints; these cancel, so the body stays upright
+	"squat": {RoleTorso: {-59, 144, -85, 0, 0}},
+	// both hands forward at shoulder height, 0.47 m apart
+	"reach": {RoleLeftArm: {0, -75, 0, -30, 0, 0, 0}, RoleRightArm: {0, -75, 0, -30, 0, 0, 0}},
 }
 
 // PoseNames returns the names config may use under poses.
@@ -123,6 +136,11 @@ func (r Robot) validate() error {
 	for role, h := range r.Home {
 		if limits, ok := r.Limits[role]; ok && len(h) != len(limits.Joints) {
 			return fmt.Errorf("home_deg.%s has %d values; the limb has %d joints", role, len(h), len(limits.Joints))
+		}
+	}
+	for role, windows := range r.Sweep {
+		if limits, ok := r.Limits[role]; ok && len(windows) != len(limits.Joints) {
+			return fmt.Errorf("sweep_deg.%s has %d entries; the limb has %d joints", role, len(windows), len(limits.Joints))
 		}
 	}
 	for name, byRole := range r.Poses {
@@ -205,16 +223,28 @@ func (r Robot) body(routine string, margin float64) ([]Step, []string, error) {
 			}
 			for j, l := range limits.Joints {
 				lo, hi := l.Near(margin)
+				var window *Limit
+				if w := r.Sweep[role]; j < len(w) {
+					window = w[j]
+				}
 				for _, end := range []struct {
 					name   string
 					target float64
 				}{{"min", lo}, {"max", hi}} {
+					probe := &Probe{Role: role, Joint: j, End: end.name}
+					label := fmt.Sprintf("%s joint %d to near %s", role, j+1, end.name)
+					at := end.target
+					if window != nil && (at < window.Min || at > window.Max) {
+						at = math.Min(math.Max(at, window.Min), window.Max)
+						probe.Window = window
+						label = fmt.Sprintf("%s joint %d toward %s, limited by sweep_deg", role, j+1, end.name)
+					}
 					target := r.home(role)
-					target[j] = end.target
+					target[j] = at
 					steps = append(steps, Step{
-						Label:  fmt.Sprintf("%s joint %d to near %s (%.1f deg)", role, j+1, end.name, end.target),
+						Label:  fmt.Sprintf("%s (%.1f deg)", label, at),
 						Joints: map[string][]float64{role: target},
-						Probe:  &Probe{Role: role, Joint: j, End: end.name},
+						Probe:  probe,
 					})
 				}
 				steps = append(steps, Step{
@@ -253,8 +283,8 @@ func (r Robot) body(routine string, margin float64) ([]Step, []string, error) {
 		if err := r.need(routine, RoleHead); err != nil {
 			return nil, nil, err
 		}
-		for _, p := range []string{"left", "right", "up", "down"} {
-			steps = append(steps, r.poseStep("look "+p, "look_"+p, margin, RoleHead))
+		for _, p := range []string{"look_left", "look_right", "look_down", "tilt_left", "tilt_right"} {
+			steps = append(steps, r.poseStep(strings.Replace(p, "_", " ", 1), p, margin, RoleHead))
 		}
 
 	case "bow":
@@ -264,6 +294,14 @@ func (r Robot) body(routine string, margin float64) ([]Step, []string, error) {
 		bow := r.poseStep("bow", "bow", margin, RoleTorso)
 		bow.PauseSec = 1
 		steps = append(steps, bow)
+
+	case "squat":
+		if err := r.need(routine, RoleTorso); err != nil {
+			return nil, nil, err
+		}
+		squat := r.poseStep("squat", "squat", margin, RoleTorso)
+		squat.PauseSec = 2
+		steps = append(steps, squat)
 
 	case "reach":
 		if err := r.need(routine, RoleLeftArm, RoleRightArm); err != nil {
@@ -297,7 +335,7 @@ func (r Robot) body(routine string, margin float64) ([]Step, []string, error) {
 		}
 
 	case "full-demo":
-		for _, part := range []string{"range-of-motion", "wave", "look-around", "bow", "reach", "drive"} {
+		for _, part := range []string{"range-of-motion", "wave", "look-around", "bow", "squat", "reach", "drive"} {
 			var partSkipped []string
 			var err error
 			parts, partSkipped, err = r.body(part, margin)

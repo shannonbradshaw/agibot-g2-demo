@@ -1,0 +1,14 @@
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/demo_test.go:537:5: s.Sweep undefined (type *Settings has no field or method Sweep)
+motiondemo/demo_test.go:566:21: r.limbs[RoleTorso].model undefined (type *fakeLimb has no field or method model)
+motiondemo/demo_test.go:591:22: r2.limbs[RoleTorso].model undefined (type *fakeLimb has no field or method model)
+motiondemo/demo_test.go:599:63: s.MinClearanceMm undefined (type *Settings has no field or method MinClearanceMm)
+motiondemo/demo_test.go:601:23: off.limbs[RoleTorso].model undefined (type *fakeLimb has no field or method model)
+motiondemo/plan_test.go:262:4: r.Sweep undefined (type Robot has no field or method Sweep)
+motiondemo/plan_test.go:281:17: j1[0].Probe.Window undefined (type *Probe has no field or method Window)
+motiondemo/plan_test.go:284:17: j1[1].Probe.Window undefined (type *Probe has no field or method Window)
+motiondemo/plan_test.go:284:46: j2[0].Probe.Window undefined (type *Probe has no field or method Window)
+motiondemo/plan_test.go:292:4: r.Sweep undefined (type Robot has no field or method Sweep)
+motiondemo/plan_test.go:292:4: too many errors
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo [build failed]
+FAIL

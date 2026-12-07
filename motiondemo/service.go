@@ -36,6 +36,19 @@ type Config struct {
 	// LimitsDeg overrides joint limits per limb: one [min, max] in degrees
 	// per joint, or null to keep the model's value for that joint.
 	LimitsDeg map[string][]*[2]float64 `json:"limits_deg,omitempty"`
+	// SweepDeg narrows range-of-motion per joint, in the same form as
+	// LimitsDeg, for joints that cannot sweep their whole range alone. A limb
+	// named here replaces the model listing's windows for that limb.
+	SweepDeg map[string][]*[2]float64 `json:"sweep_deg,omitempty"`
+	// MinClearanceMm is the floor check: a routine is refused when it would
+	// bring the torso's end or head closer to the floor than this. Default
+	// 300; 0 turns the check off.
+	MinClearanceMm *float64 `json:"min_clearance_mm,omitempty"`
+	// TorsoTopMm is the height of the top of the head above the torso's end
+	// frame. Default 750.
+	TorsoTopMm float64 `json:"torso_top_mm,omitempty"`
+	// FloorZMm is the floor's height in the torso's frame. Default -40.
+	FloorZMm *float64 `json:"floor_z_mm,omitempty"`
 	// HomeDeg is the neutral pose per limb, in degrees. Default: zeros.
 	HomeDeg map[string][]float64 `json:"home_deg,omitempty"`
 	// Poses replaces routine poses: pose name -> limb -> degrees.
@@ -66,6 +79,29 @@ func isLimb(role string) bool {
 	return false
 }
 
+// ranges reads a per-limb list of [min, max] pairs, null for "not set".
+func ranges(key string, raw map[string][]*[2]float64) (map[string][]*Limit, error) {
+	out := map[string][]*Limit{}
+	for role, pairs := range raw {
+		if !isLimb(role) {
+			return nil, fmt.Errorf("%s.%s: not a limb; the limbs are %v", key, role, LimbRoles)
+		}
+		limits := make([]*Limit, len(pairs))
+		for i, pair := range pairs {
+			if pair == nil {
+				continue
+			}
+			l := Limit{Min: pair[0], Max: pair[1]}
+			if !l.valid() {
+				return nil, fmt.Errorf("%s.%s joint %d: need [min, max] with min below max, got %v", key, role, i+1, *pair)
+			}
+			limits[i] = &l
+		}
+		out[role] = limits
+	}
+	return out, nil
+}
+
 // settings applies defaults and checks everything that needs no machine.
 func (c *Config) settings() (Settings, error) {
 	s := DefaultSettings()
@@ -89,23 +125,13 @@ func (c *Config) settings() (Settings, error) {
 		seen[name] = role
 	}
 
-	s.LimitsDeg = map[string][]*Limit{}
-	for role, pairs := range c.LimitsDeg {
-		if !isLimb(role) {
-			return s, fmt.Errorf("limits_deg.%s: not a limb; the limbs are %v", role, LimbRoles)
-		}
-		limits := make([]*Limit, len(pairs))
-		for i, pair := range pairs {
-			if pair == nil {
-				continue
-			}
-			l := Limit{Min: pair[0], Max: pair[1]}
-			if !l.valid() {
-				return s, fmt.Errorf("limits_deg.%s joint %d: need [min, max] with min below max, got %v", role, i+1, *pair)
-			}
-			limits[i] = &l
-		}
-		s.LimitsDeg[role] = limits
+	var err error
+	if s.LimitsDeg, err = ranges("limits_deg", c.LimitsDeg); err != nil {
+		return s, err
+	}
+	sweep, err := ranges("sweep_deg", c.SweepDeg)
+	if err != nil {
+		return s, err
 	}
 	for role := range c.HomeDeg {
 		if !isLimb(role) {
@@ -129,15 +155,33 @@ func (c *Config) settings() (Settings, error) {
 	if c.ModelListing != nil {
 		listing = *c.ModelListing
 	}
-	var err error
 	if s.Listing, err = LoadListing(listing); err != nil {
 		return s, fmt.Errorf("model_listing: %w", err)
+	}
+	s.Sweep = map[string][]*Limit{}
+	if s.Listing != nil {
+		for role, windows := range s.Listing.Sweep {
+			s.Sweep[role] = windows
+		}
+	}
+	for role, windows := range sweep {
+		s.Sweep[role] = windows
+	}
+	if c.MinClearanceMm != nil {
+		s.MinClearanceMm = *c.MinClearanceMm
+	}
+	if c.FloorZMm != nil {
+		s.FloorZMm = *c.FloorZMm
+	}
+	if s.MinClearanceMm < 0 {
+		return s, fmt.Errorf("min_clearance_mm must be 0 or more, got %v", s.MinClearanceMm)
 	}
 
 	for key, field := range map[string]struct {
 		value float64
 		into  *float64
 	}{
+		"torso_top_mm":      {c.TorsoTopMm, &s.TorsoTopMm},
 		"max_joint_deg_s":   {c.MaxJointDegS, &s.MaxJointDegS},
 		"waypoint_hz":       {c.WaypointHz, &s.WaypointHz},
 		"max_base_mm_s":     {c.MaxBaseMmS, &s.MaxBaseMmS},

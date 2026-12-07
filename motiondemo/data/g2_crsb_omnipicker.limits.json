@@ -122,5 +122,20 @@
         "max_deg": 88.0006
       }
     ]
+  },
+  "sweep_deg": {
+    "torso": [
+      null,
+      {
+        "min_deg": 0.0,
+        "max_deg": 75.0
+      },
+      {
+        "min_deg": -60.0,
+        "max_deg": 56.0
+      },
+      null,
+      null
+    ]
   }
 }

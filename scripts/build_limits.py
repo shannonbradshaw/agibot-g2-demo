@@ -19,6 +19,21 @@ LIMBS = {
     "right_arm": ["idx6%d_arm_r_joint%d" % (i, i) for i in range(1, 8)],
 }
 
+# Range-of-motion windows for joints that cannot sweep their whole range alone
+# from the upright home pose. These are this repository's own numbers, not
+# AgiBot's: measured on the simulated G2 on 2026-12-07 (evidence/live/README.md).
+# Torso joint 2 (the knee) alone put the robot on the floor at 124 degrees and
+# was held without trouble at 75. Torso joint 3 alone was held at -60 and +56.
+SWEEP_DEG = {
+    "torso": [
+        None,
+        {"min_deg": 0.0, "max_deg": 75.0},
+        {"min_deg": -60.0, "max_deg": 56.0},
+        None,
+        None,
+    ]
+}
+
 
 def main() -> None:
     checkout, sha = pathlib.Path(sys.argv[1]), sys.argv[2]
@@ -40,6 +55,7 @@ def main() -> None:
         "read by shannonbradshaw/agibot-g2-sim.",
         "source": f"shannonbradshaw/agibot-g2-sim@{sha}:g2sim/data/g2_crsb_omnipicker.model.json",
         "limbs": limbs,
+        "sweep_deg": SWEEP_DEG,
     }
     target = pathlib.Path(__file__).resolve().parent.parent / "motiondemo/data/g2_crsb_omnipicker.limits.json"
     target.write_text(json.dumps(out, indent=2) + "\n")
