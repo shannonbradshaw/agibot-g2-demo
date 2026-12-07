@@ -1,0 +1,14 @@
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/limits_test.go:14:29: undefined: Limit
+motiondemo/limits_test.go:14:45: undefined: Limit
+motiondemo/limits_test.go:16:22: undefined: Limit
+motiondemo/limits_test.go:17:19: undefined: Limit
+motiondemo/limits_test.go:20:18: undefined: Limit
+motiondemo/limits_test.go:22:24: undefined: Listing
+motiondemo/limits_test.go:22:69: undefined: Limit
+motiondemo/limits_test.go:23:2: undefined: RoleTorso
+motiondemo/limits_test.go:27:14: undefined: ResolveLimits
+motiondemo/limits_test.go:27:28: undefined: RoleTorso
+motiondemo/limits_test.go:27:28: too many errors
+FAIL	github.com/shannonbradshaw/agibot-g2-demo/motiondemo [build failed]
+FAIL
