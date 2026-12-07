@@ -1,0 +1,5 @@
+--- FAIL: TestRunUsesSpeedAndMarginFromTheCommandAndDefaultsOtherwise (0.01s)
+    demo_test.go:195: defaults: 90 waypoints to 36, want 36 to 36
+    demo_test.go:200: speed 1, margin 0.25: 25 waypoints to 20, want 10 to 20
+--- FAIL: TestAnEmptyConfigNamesTheFragmentsComponentsAsOptionalDependencies (0.00s)
+    service_test.go:54: defaults = {Names:map[base:base head:head left_arm:left-arm left_gripper:left-gripper right_arm:right-arm right_gripper:right-gripper torso:torso] LimitsDeg:map[] Home:map[] Poses:map[] Sweep:map[torso:[<nil> 0x6e24ba8832e0 0x6e24ba8832f0 <nil> <nil>]] Listing:0x6e24ba798fe0 MinClearanceMm:300 TorsoTopMm:750 FloorZMm:-40 MaxJointDegS:40 MaxBaseMmS:300 MaxBaseDegS:45 WaypointHz:50 DefaultSpeed:0.5 DefaultMargin:0.05 Strafe:true DriveDistanceMm:500 DriveAngleDeg:90 Now:0x100488ab0 Sleep:0x101ec4740}

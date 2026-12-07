@@ -53,7 +53,7 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		Names:        DefaultNames(),
-		MaxJointDegS: 40, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50,
+		MaxJointDegS: 100, MaxBaseMmS: 300, MaxBaseDegS: 45, WaypointHz: 50,
 		DefaultSpeed: 0.5, DefaultMargin: 0.05,
 		MinClearanceMm: 300, TorsoTopMm: 750, FloorZMm: -40,
 		Strafe: true, DriveDistanceMm: 500, DriveAngleDeg: 90,

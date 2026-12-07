@@ -188,15 +188,16 @@ func TestRunUsesSpeedAndMarginFromTheCommandAndDefaultsOtherwise(t *testing.T) {
 		n := head.paths[1]
 		return n, head.moves[head.paths[0]+n-1][0]
 	}
-	// defaults: speed 0.5 of 40 deg/s for an arm streaming at 50 Hz is 0.4 degrees a waypoint;
-	// margin 0.05 of 80 leaves 36
-	if n, peak := waypoints(run("look-around")); n != 90 || !near(peak, 36) {
-		t.Errorf("defaults: %d waypoints to %v, want 90 to 36", n, peak)
+	// defaults: speed 0.5 of 100 deg/s for an arm streaming at 50 Hz is 1 degree a waypoint;
+	// margin 0.05 of 80 leaves 36. Speed 1 is 2 degrees a waypoint, the most the isaac-sim arm
+	// moves a joint per waypoint before it adds waypoints of its own
+	if n, peak := waypoints(run("look-around")); n != 36 || !near(peak, 36) {
+		t.Errorf("defaults: %d waypoints to %v, want 36 to 36", n, peak)
 	}
 	cmd := run("look-around")
 	cmd["speed"], cmd["margin"] = 1.0, 0.25
-	if n, peak := waypoints(cmd); n != 25 || !near(peak, 20) {
-		t.Errorf("speed 1, margin 0.25: %d waypoints to %v, want 25 to 20", n, peak)
+	if n, peak := waypoints(cmd); n != 10 || !near(peak, 20) {
+		t.Errorf("speed 1, margin 0.25: %d waypoints to %v, want 10 to 20", n, peak)
 	}
 }
 
