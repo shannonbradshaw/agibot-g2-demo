@@ -1,0 +1,16 @@
+{
+  "$schema": "https://dl.viam.dev/module.schema.json",
+  "module_id": "shannon:agibot-g2-demo",
+  "visibility": "private",
+  "url": "https://github.com/shannonbradshaw/agibot-g2-demo",
+  "description": "Motion demo routines for a simulated AgiBot G2: a generic service whose DoCommands run range-of-motion, wave, look-around, bow, reach, drive and full-demo.",
+  "models": [
+    {
+      "api": "rdk:service:generic",
+      "model": "shannon:agibot-g2-demo:motion-demo",
+      "short_description": "Runs demonstration routines on the G2's arms, torso, head, grippers and base through DoCommands.",
+      "markdown_link": "README.md"
+    }
+  ],
+  "entrypoint": "bin/agibot-g2-demo"
+}
