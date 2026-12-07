@@ -1,5 +1,214 @@
 # agibot-g2-demo
 
-A Viam module that moves a simulated AgiBot G2 through demonstration routines, driven by DoCommands on a generic service.
+A Viam module with one generic service, `shannon:agibot-g2-demo:motion-demo`, that moves a simulated AgiBot G2 through demonstration routines. You start a routine with a DoCommand and watch the robot through its `overview-cam`.
 
-Work in progress: see the open pull request.
+It was written for the G2 that runs in NVIDIA Isaac Sim from [shannonbradshaw/agibot-g2-sim](https://github.com/shannonbradshaw/agibot-g2-sim). The service only uses the Viam arm, gripper and base APIs, so it runs on any machine whose parts have those APIs; the built-in poses are the G2's.
+
+The module is private in the registry (organization namespace `shannon`).
+
+## Add it to a machine
+
+The machine needs the G2 components first, for example from the `agibot-g2-isaac` fragment. Then add this to the machine's JSON config, beside what is there:
+
+```json
+{
+  "modules": [
+    {
+      "type": "registry",
+      "name": "agibot-g2-demo",
+      "module_id": "shannon:agibot-g2-demo",
+      "version": "0.1.2"
+    }
+  ],
+  "services": [
+    {
+      "name": "motion-demo",
+      "api": "rdk:service:generic",
+      "model": "shannon:agibot-g2-demo:motion-demo",
+      "attributes": {}
+    }
+  ]
+}
+```
+
+With empty attributes the service looks for the fragment's component names: `left-arm`, `right-arm`, `torso`, `head`, `left-gripper`, `right-gripper`, `base`. The module is one linux/amd64 binary and starts in about 3 seconds.
+
+## DoCommands
+
+Send each command to the `motion-demo` service as a DoCommand. Every command returns at once. `run` and `home` start the routine in the background and return a run id; follow it with `status`.
+
+List the routines:
+
+```json
+{"command": "list"}
+```
+
+Start a routine. `speed` (above 0, at most 1, default 0.5) and `margin` (0 or more, below 0.5, default 0.05) are optional. `margin` is the fraction of each joint's range kept clear of each limit: with 0.05, a joint that spans -100 to 100 degrees sweeps -90 to 90.
+
+```json
+{"command": "run", "routine": "range-of-motion", "speed": 0.5}
+```
+
+```json
+{"command": "run", "routine": "wave"}
+```
+
+```json
+{"command": "run", "routine": "look-around"}
+```
+
+```json
+{"command": "run", "routine": "bow"}
+```
+
+```json
+{"command": "run", "routine": "squat"}
+```
+
+```json
+{"command": "run", "routine": "reach"}
+```
+
+```json
+{"command": "run", "routine": "drive"}
+```
+
+```json
+{"command": "run", "routine": "full-demo", "speed": 1, "margin": 0.05}
+```
+
+`run` answers with the run id and the number of steps:
+
+```json
+{"run_id": "20261207T162151-2", "routine": "wave", "steps": 9, "speed": 0.5, "margin": 0.05, "skipped": []}
+```
+
+`run` refuses to start while another routine runs; send `stop` first.
+
+See what is running:
+
+```json
+{"command": "status"}
+```
+
+`status` answers with `state` (`idle`, `running`, `done`, `stopped` or `failed`), `routine`, `run_id`, `step` and `steps`, `step_name`, `progress` (0 to 1), `last_error`, `elapsed_s`, `skipped`, `limits_source` (where each limb's joint limits came from), `floor_check`, and `report`. After `range-of-motion`, `report` has one row per joint end: the limb, the joint number, `min` or `max`, the target and the angle the joint reached, in degrees.
+
+Stop now. The service cancels the routine and calls Stop on every component the routine moved:
+
+```json
+{"command": "stop"}
+```
+
+Go home: all limbs to the neutral pose (zero on every joint unless `home_deg` says otherwise), grippers open, base stopped. `home` takes an optional `speed`, and replaces a routine that is running.
+
+```json
+{"command": "home"}
+```
+
+Show each limb's joint limits and where they came from:
+
+```json
+{"command": "limits"}
+```
+
+## Routines
+
+| Routine | What the robot does |
+| --- | --- |
+| `range-of-motion` | Each joint of each limb, one at a time, from home to near its minimum, near its maximum and back: left arm (7 joints), right arm (7), torso (5), head (3). Then each gripper closes and opens. 22 joints, 72 steps |
+| `wave` | The right arm goes out to the side with the forearm up, and the elbow rocks the forearm out and in three times |
+| `look-around` | The head turns left, turns right, nods down, then tilts to each side |
+| `bow` | The torso bows forward (knees slightly forward, hips back), holds for a second, and straightens |
+| `squat` | The torso's three pitch joints fold together, the body staying upright over the base, in two poses held for two seconds each: joints 1 and 2 at their far ends, then the hips forward with joint 3 at its far end. Then it stands up |
+| `reach` | Both arms reach forward together to shoulder height, both grippers close and open, and the arms return |
+| `drive` | The base drives forward 500 mm and back, turns left 90 degrees and right 90 degrees, then strafes right 250 mm and left 250 mm |
+| `full-demo` | All of the above in that order, ending at home |
+| `home` | The same as the `home` command |
+
+Every routine starts by going home and ends at home. A routine that needs a part the machine does not have is refused with a message that names the part. `range-of-motion` and `full-demo` leave out what is missing and list it under `skipped`.
+
+### Why two torso joints sweep a window
+
+Torso joints 1, 2 and 3 are pitch joints stacked like an ankle, a knee and a hip. Joint 2 alone, swept from the upright home pose toward its 152 degree limit, folds the whole robot forward: on 2026-12-07 the simulated G2 ended face down on the floor with the joint stuck at 124 degrees (`evidence/live/knee-fall.jpg`). Joint 3 alone toward its -109 degree limit would throw the upper body backward past horizontal. The robot can only use the far ends of those joints together, as a squat.
+
+So `range-of-motion` sweeps torso joint 2 from 0 to 75 degrees and joint 3 from -60 to 56 degrees, the values held without trouble on the simulated G2, and marks those rows in the report: `"note": "limited by sweep_deg: this joint sweeps 0 to 75 deg alone"`. The `squat` routine then takes joint 1 to -59 and joint 2 to 144 degrees together (joint 3 at -85 keeps the body upright), and from there brings the hips forward so that joint 3 reaches -101 degrees. Between the two routines every torso joint reaches near both of its limits.
+
+To change the windows, set `sweep_deg` for the limb: one `[min, max]` per joint, or `null` for a joint that sweeps its whole range. A limb named in `sweep_deg` replaces the built-in windows for that limb. This removes both windows (the floor check below will then refuse `range-of-motion`):
+
+```json
+{"sweep_deg": {"torso": [null, null, null, null, null]}}
+```
+
+### Floor check
+
+Before a routine moves, the service walks the torso through every step with the torso's own kinematic model and refuses the routine if the torso's end frame, or the top of the head, would come within `min_clearance_mm` (default 300) of the floor. The error names the step. `status` shows `"floor_check": "passed"`. If the torso component serves no kinematics the check cannot run and `status` says `skipped`. The check covers the torso and head only, not the arms, and it is a height check, not a balance check.
+
+## Joint limits
+
+Joint limits come from the robot model, in this order for each limb:
+
+1. `limits_deg` in the service config, for the joints it names.
+2. The limb's own kinematics (`GetKinematics` on the arm component). The service reads each joint's limits from the model the component serves.
+3. The G2 listing shipped in the module (`motiondemo/data/g2_crsb_omnipicker.limits.json`), for a limb whose component serves no kinematics. On `viam-labs:isaac-sim` 0.0.7-rc4 that is the torso.
+
+`{"command": "limits"}` and `status` say which source each limb used: `kinematics`, `listing:g2_crsb_omnipicker`, `config`, or for example `kinematics+config`.
+
+## Speed
+
+`speed` scales three maximums: `max_joint_deg_s` for joints, `max_base_mm_s` and `max_base_deg_s` for the base.
+
+A joint move is one `MoveThroughJointPositions` call per limb: a straight line in joint space, cut into waypoints `speed x max_joint_deg_s / waypoint_hz` degrees apart, with the same speed in the call's velocity option. With the defaults that is 2 degrees per waypoint at speed 1, the largest step the isaac-sim arm takes per waypoint. How fast that is in degrees per second depends on how fast the arm applies waypoints. On the hosted sandbox on 2026-12-07 the simulator ran about 11 frames a second and the joints moved about 20 degrees per second at speed 1 (see `evidence/live/README.md`). Limbs that move in the same step get the same number of waypoints and arrive together.
+
+## Configuration
+
+Every attribute is optional.
+
+| Attribute | Default | Meaning |
+| --- | --- | --- |
+| `left_arm`, `right_arm`, `torso`, `head` | `left-arm`, `right-arm`, `torso`, `head` | Names of the arm components. Set one to `""` if the machine has no such part |
+| `left_gripper`, `right_gripper` | `left-gripper`, `right-gripper` | Names of the gripper components |
+| `base` | `base` | Name of the base component |
+| `limits_deg` | none | Joint limit overrides per limb: one `[min, max]` in degrees per joint, or `null` to keep the model's value. Example: `{"head": [[-30, 30], null, null]}` |
+| `sweep_deg` | torso joints 2 and 3, see above | `range-of-motion` windows per limb, same form as `limits_deg` |
+| `home_deg` | zeros | The neutral pose per limb, in degrees. Example: `{"head": [0, 0, 10]}` |
+| `poses` | built in | Replaces a routine pose: pose name, then limb, then degrees. Pose names: `wave_up`, `wave_out`, `wave_in`, `look_left`, `look_right`, `look_down`, `tilt_left`, `tilt_right`, `bow`, `squat`, `squat_hip`, `reach`. A value outside a joint's limits is moved inside them |
+| `model_listing` | `g2_crsb_omnipicker` | The listing used for limits when a limb serves no kinematics, and for the default `sweep_deg`. `""` for none |
+| `max_joint_deg_s` | 100 | Joint speed at speed 1 |
+| `waypoint_hz` | 50 | The rate the arms are expected to apply waypoints at |
+| `max_base_mm_s` | 300 | Base speed at speed 1 |
+| `max_base_deg_s` | 45 | Base turn rate at speed 1 |
+| `default_speed` | 0.5 | `speed` when a command gives none |
+| `default_margin` | 0.05 | `margin` when a command gives none |
+| `base_strafe` | true | Whether `drive` strafes. Set false for a base that cannot move sideways |
+| `drive_distance_mm` | 500 | How far `drive` goes forward and back; it strafes half of this |
+| `drive_angle_deg` | 90 | How far `drive` turns each way |
+| `min_clearance_mm` | 300 | The floor check's limit; 0 turns the check off |
+| `torso_top_mm` | 750 | Height of the top of the head above the torso's end frame |
+| `floor_z_mm` | -40 | Height of the floor in the torso's frame |
+
+The components are optional dependencies: the service builds on a machine that lacks some of them.
+
+## Things to know
+
+- The Viam base API has no sideways move of a set distance. `drive` strafes by holding a sideways velocity for distance divided by speed and then stopping, so the base covers less than the asked distance while it gets up to speed.
+- On the simulated G2 the base's heading drifted a few degrees over a `drive` (numbers in `evidence/live/README.md`). The service does not correct it.
+- `stop` and a failed move leave the limbs where they are. Send `home` to return.
+- An arm move that cannot finish (something in the way) fails after the arm's own timeout, 30 seconds on isaac-sim. `status` then shows `failed` with the arm's message, and the service stops the components it moved.
+
+## Develop
+
+```sh
+make test     # go vet and every test with the race detector; no network or hardware
+make lint     # gofmt check
+make module   # builds bin/agibot-g2-demo for linux/amd64 and module.tar.gz
+```
+
+All tests run against fake arms, grippers and a fake base. What they cannot check, and how the live run checked it, is in `evidence/live/README.md`.
+
+Upload a version (private): `viam module upload --version <x.y.z> --platform linux/amd64 --upload module.tar.gz`.
+
+`scripts/build_limits.py` rebuilds the limits listing from a checkout of agibot-g2-sim. `scripts/live_run.py` is the client that ran the routines on the sandbox and saved the evidence.
+
+## License
+
+Code and prose: MIT ([LICENSE](LICENSE)). The joint limits listing and the camera images of the G2 come from AgiBot's robot files and are under CC BY-NC-SA 4.0 with credit to AgiBot: see [NOTICE.md](NOTICE.md). This repository holds no AgiBot robot files.

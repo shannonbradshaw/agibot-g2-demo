@@ -77,7 +77,7 @@ func Routines() []RoutineInfo {
 		{"wave", "The right arm rises and waves three times."},
 		{"look-around", "The head looks left, right and down, then tilts to each side."},
 		{"bow", "The torso bows forward, holds, and straightens."},
-		{"squat", "The torso's three pitch joints fold together to their far ends, the body staying upright over the base, hold, and stand up."},
+		{"squat", "The torso's three pitch joints fold together to their far ends in two held poses, the body staying upright over the base, then it stands up."},
 		{"reach", "Both arms reach forward together, the grippers close and open, and the arms return."},
 		{"drive", "The base drives forward and back, turns left and right, and strafes right and left if it can."},
 		{"full-demo", "Every routine above in order, ending at home."},
@@ -101,8 +101,11 @@ var defaultPoses = map[string]map[string][]float64{
 	"tilt_right": {RoleHead: {0, 90, 0}},
 	// knees a little forward, hips back, upper body pitched forward
 	"bow": {RoleTorso: {-15, 30, 35, 0, 0}},
-	// torso joints 1 to 3 are pitch joints; these cancel, so the body stays upright
-	"squat": {RoleTorso: {-59, 144, -85, 0, 0}},
+	// torso joints 1 to 3 are pitch joints; in both squat poses they cancel, so the
+	// body stays upright. The first takes joint 1 to its minimum and joint 2 to its
+	// maximum; the second brings the hips forward to take joint 3 to its minimum
+	"squat":     {RoleTorso: {-59, 144, -85, 0, 0}},
+	"squat_hip": {RoleTorso: {-44, 145, -101, 0, 0}},
 	// both hands forward at shoulder height, 0.47 m apart
 	"reach": {RoleLeftArm: {0, -75, 0, -30, 0, 0, 0}, RoleRightArm: {0, -75, 0, -30, 0, 0, 0}},
 }
@@ -299,9 +302,10 @@ func (r Robot) body(routine string, margin float64) ([]Step, []string, error) {
 		if err := r.need(routine, RoleTorso); err != nil {
 			return nil, nil, err
 		}
-		squat := r.poseStep("squat", "squat", margin, RoleTorso)
-		squat.PauseSec = 2
-		steps = append(steps, squat)
+		squat := r.poseStep("squat: torso joints 1 and 2 to their far ends", "squat", margin, RoleTorso)
+		hips := r.poseStep("squat: hips forward, torso joint 3 to its far end", "squat_hip", margin, RoleTorso)
+		squat.PauseSec, hips.PauseSec = 2, 2
+		steps = append(steps, squat, hips)
 
 	case "reach":
 		if err := r.need(routine, RoleLeftArm, RoleRightArm); err != nil {

@@ -238,22 +238,28 @@ func g2Torso(t *testing.T) Robot {
 func TestSquatTakesTheThreePitchJointsToTheirFarEndsWithTheBodyUpright(t *testing.T) {
 	r := g2Torso(t)
 	steps := mustPlan(t, "squat", r, 0.05)
-	if len(steps) != 3 || steps[1].PauseSec <= 0 {
-		t.Fatalf("squat = %+v, want home, a held squat, home", steps)
+	if len(steps) != 4 || steps[1].PauseSec <= 0 || steps[2].PauseSec <= 0 {
+		t.Fatalf("squat = %+v, want home, two held squat poses, home", steps)
 	}
-	got := steps[1].Joints[RoleTorso]
 	limits := r.Limits[RoleTorso].Joints
 	lo1, _ := limits[0].Near(0.05)
 	_, hi2 := limits[1].Near(0.05)
-	if got[0] > lo1+2 || got[1] < hi2-2 {
-		t.Errorf("squat = %v; want joint 1 within 2 deg of %v and joint 2 within 2 deg of %v", got, lo1, hi2)
+	lo3, _ := limits[2].Near(0.05)
+	// first pose: joint 1 at its near-min and joint 2 at its near-max
+	deep := steps[1].Joints[RoleTorso]
+	if deep[0] > lo1+2 || deep[1] < hi2-2 {
+		t.Errorf("first pose = %v; want joint 1 within 2 deg of %v and joint 2 within 2 deg of %v", deep, lo1, hi2)
 	}
-	if got[2] > -80 {
-		t.Errorf("squat joint 3 = %v, want it folded back past -80", got[2])
+	// second pose: joint 3 at its near-min, joint 2 still at its near-max
+	hips := steps[2].Joints[RoleTorso]
+	if hips[2] > lo3+2 || hips[1] < hi2-2 {
+		t.Errorf("second pose = %v; want joint 3 within 2 deg of %v and joint 2 within 2 deg of %v", hips, lo3, hi2)
 	}
-	// the three pitch joints cancel, so the body above them stays upright
-	if sum := got[0] + got[1] + got[2]; sum < -1.5 || sum > 1.5 {
-		t.Errorf("pitch joints sum to %v, want about 0", sum)
+	// in both, the three pitch joints cancel, so the body above them stays upright
+	for i, pose := range [][]float64{deep, hips} {
+		if sum := pose[0] + pose[1] + pose[2]; sum < -1.5 || sum > 1.5 {
+			t.Errorf("pose %d: pitch joints sum to %v, want about 0", i+1, sum)
+		}
 	}
 }
 
