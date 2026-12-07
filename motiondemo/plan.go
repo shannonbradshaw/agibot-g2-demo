@@ -1,0 +1,341 @@
+package motiondemo
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+// Gripper actions.
+const (
+	GripOpen  = "open"
+	GripClose = "close"
+)
+
+// Base move kinds. Amount is millimetres for straight and strafe (positive is
+// forward and right) and degrees for spin (positive is left, counterclockwise
+// seen from above).
+const (
+	BaseStraight = "straight"
+	BaseSpin     = "spin"
+	BaseStrafe   = "strafe"
+	BaseStop     = "stop"
+)
+
+// BaseMove is one move of the base.
+type BaseMove struct {
+	Kind   string
+	Amount float64
+}
+
+// Probe marks a step whose reached joint position is measured and reported.
+type Probe struct {
+	Role  string
+	Joint int    // index into the limb's joints
+	End   string // "min" or "max"
+}
+
+// Step is one move of a routine. Everything in a step happens together; the
+// step ends when all of it is done.
+type Step struct {
+	Label    string
+	Joints   map[string][]float64 // role -> target of every joint, degrees
+	Grippers map[string]string    // role -> GripOpen or GripClose
+	Base     *BaseMove
+	PauseSec float64 // hold after the moves finish
+	Probe    *Probe
+}
+
+// Robot is what planning knows about the machine: which roles are present,
+// their limits, and the settings from config.
+type Robot struct {
+	Limits          map[string]LimbLimits // limbs present
+	Grippers        map[string]bool       // grippers present
+	HasBase         bool
+	Strafe          bool                            // the base can move sideways
+	Home            map[string][]float64            // config: home_deg
+	Poses           map[string]map[string][]float64 // config: poses
+	DriveDistanceMm float64
+	DriveAngleDeg   float64
+}
+
+// RoutineInfo names a routine for the list command.
+type RoutineInfo struct {
+	Name        string
+	Description string
+}
+
+// Routines returns every routine, in the order list shows them.
+func Routines() []RoutineInfo {
+	return []RoutineInfo{
+		{"range-of-motion", "Each joint of each limb, one at a time, from home to near its minimum, near its maximum and back: left arm, right arm, torso, head; then each gripper closes and opens."},
+		{"wave", "The right arm rises and waves three times."},
+		{"look-around", "The head looks left, right, up and down."},
+		{"bow", "The torso bows forward, holds, and straightens."},
+		{"reach", "Both arms reach forward together, the grippers close and open, and the arms return."},
+		{"drive", "The base drives forward and back, turns left and right, and strafes right and left if it can."},
+		{"full-demo", "Every routine above in order, ending at home."},
+		{"home", "All limbs to the neutral pose, grippers open, base stopped."},
+	}
+}
+
+// defaultPoses are joint targets in degrees for an AgiBot G2. A value outside
+// a joint's limits is moved inside them, so "90" on a joint that reaches 45
+// means "as far as it goes". Config can replace any of them (poses).
+var defaultPoses = map[string]map[string][]float64{
+	"wave_up":    {RoleRightArm: {0, -60, 0, -90, 0, 0, 0}},
+	"wave_out":   {RoleRightArm: {0, -60, -30, -90, 0, 0, 0}},
+	"wave_in":    {RoleRightArm: {0, -60, 30, -90, 0, 0, 0}},
+	"look_left":  {RoleHead: {90, 0, 0}},
+	"look_right": {RoleHead: {-90, 0, 0}},
+	"look_up":    {RoleHead: {0, 0, -90}},
+	"look_down":  {RoleHead: {0, 0, 90}},
+	"bow":        {RoleTorso: {0, 0, 30, 0, 0}},
+	"reach":      {RoleLeftArm: {90, 0, 0, 0, 0, 0, 0}, RoleRightArm: {-90, 0, 0, 0, 0, 0, 0}},
+}
+
+// PoseNames returns the names config may use under poses.
+func PoseNames() []string {
+	names := make([]string, 0, len(defaultPoses))
+	for name := range defaultPoses {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// home returns the neutral pose of a limb: the config's home_deg, else zero,
+// moved inside the joint limits.
+func (r Robot) home(role string) []float64 {
+	limits := r.Limits[role].Joints
+	out := make([]float64, len(limits))
+	for i, l := range limits {
+		v := 0.0
+		if h, ok := r.Home[role]; ok && i < len(h) {
+			v = h[i]
+		}
+		out[i] = l.Clamp(v, 0)
+	}
+	return out
+}
+
+func (r Robot) validate() error {
+	for role, h := range r.Home {
+		if limits, ok := r.Limits[role]; ok && len(h) != len(limits.Joints) {
+			return fmt.Errorf("home_deg.%s has %d values; the limb has %d joints", role, len(h), len(limits.Joints))
+		}
+	}
+	for name, byRole := range r.Poses {
+		if _, ok := defaultPoses[name]; !ok {
+			return fmt.Errorf("poses.%s: no such pose; the poses are %s", name, strings.Join(PoseNames(), ", "))
+		}
+		for role, values := range byRole {
+			if limits, ok := r.Limits[role]; ok && len(values) != len(limits.Joints) {
+				return fmt.Errorf("poses.%s.%s has %d values; the limb has %d joints", name, role, len(values), len(limits.Joints))
+			}
+		}
+	}
+	return nil
+}
+
+// pose returns the named pose for a role: the config's, else the default,
+// with missing joints at home, every joint kept margin clear of its limits.
+func (r Robot) pose(name, role string, margin float64) []float64 {
+	values, ok := r.Poses[name][role]
+	if !ok {
+		values = defaultPoses[name][role]
+	}
+	out := r.home(role)
+	for i, l := range r.Limits[role].Joints {
+		if i < len(values) {
+			out[i] = l.Clamp(values[i], margin)
+		}
+	}
+	return out
+}
+
+func (r Robot) homeStep() Step {
+	s := Step{Label: "home", Joints: map[string][]float64{}, Grippers: map[string]string{}}
+	for role := range r.Limits {
+		s.Joints[role] = r.home(role)
+	}
+	for role := range r.Grippers {
+		s.Grippers[role] = GripOpen
+	}
+	if r.HasBase {
+		s.Base = &BaseMove{Kind: BaseStop}
+	}
+	return s
+}
+
+func (r Robot) need(routine string, roles ...string) error {
+	for _, role := range roles {
+		_, limb := r.Limits[role]
+		if !limb && !r.Grippers[role] && !(role == RoleBase && r.HasBase) {
+			return fmt.Errorf("routine %s needs %s, which this machine does not have", routine, role)
+		}
+	}
+	return nil
+}
+
+func (r Robot) poseStep(label, name string, margin float64, roles ...string) Step {
+	s := Step{Label: label, Joints: map[string][]float64{}}
+	for _, role := range roles {
+		s.Joints[role] = r.pose(name, role, margin)
+	}
+	return s
+}
+
+// body returns a routine's steps without the opening home step, and the roles
+// or routines it left out because the machine lacks them.
+func (r Robot) body(routine string, margin float64) ([]Step, []string, error) {
+	var steps, parts []Step
+	var skipped []string
+	home := r.homeStep()
+	switch routine {
+	case "home":
+		return nil, nil, nil
+
+	case "range-of-motion":
+		for _, role := range LimbRoles {
+			limits, ok := r.Limits[role]
+			if !ok {
+				skipped = append(skipped, role)
+				continue
+			}
+			for j, l := range limits.Joints {
+				lo, hi := l.Near(margin)
+				for _, end := range []struct {
+					name   string
+					target float64
+				}{{"min", lo}, {"max", hi}} {
+					target := r.home(role)
+					target[j] = end.target
+					steps = append(steps, Step{
+						Label:  fmt.Sprintf("%s joint %d to near %s (%.1f deg)", role, j+1, end.name, end.target),
+						Joints: map[string][]float64{role: target},
+						Probe:  &Probe{Role: role, Joint: j, End: end.name},
+					})
+				}
+				steps = append(steps, Step{
+					Label:  fmt.Sprintf("%s joint %d back to home", role, j+1),
+					Joints: map[string][]float64{role: r.home(role)},
+				})
+			}
+		}
+		for _, role := range GripperRoles {
+			if !r.Grippers[role] {
+				skipped = append(skipped, role)
+				continue
+			}
+			steps = append(steps,
+				Step{Label: role + " close", Grippers: map[string]string{role: GripClose}},
+				Step{Label: role + " open", Grippers: map[string]string{role: GripOpen}})
+		}
+		if len(steps) == 0 {
+			return nil, nil, fmt.Errorf("routine range-of-motion needs a limb or a gripper, and this machine has none")
+		}
+		// the last sweep already ended at home; close with the full home step
+		return append(steps, home), skipped, nil
+
+	case "wave":
+		if err := r.need(routine, RoleRightArm); err != nil {
+			return nil, nil, err
+		}
+		steps = append(steps, r.poseStep("raise the right arm", "wave_up", margin, RoleRightArm))
+		for i := 1; i <= 3; i++ {
+			steps = append(steps,
+				r.poseStep(fmt.Sprintf("wave out %d", i), "wave_out", margin, RoleRightArm),
+				r.poseStep(fmt.Sprintf("wave in %d", i), "wave_in", margin, RoleRightArm))
+		}
+
+	case "look-around":
+		if err := r.need(routine, RoleHead); err != nil {
+			return nil, nil, err
+		}
+		for _, p := range []string{"left", "right", "up", "down"} {
+			steps = append(steps, r.poseStep("look "+p, "look_"+p, margin, RoleHead))
+		}
+
+	case "bow":
+		if err := r.need(routine, RoleTorso); err != nil {
+			return nil, nil, err
+		}
+		bow := r.poseStep("bow", "bow", margin, RoleTorso)
+		bow.PauseSec = 1
+		steps = append(steps, bow)
+
+	case "reach":
+		if err := r.need(routine, RoleLeftArm, RoleRightArm); err != nil {
+			return nil, nil, err
+		}
+		reach := r.poseStep("both arms reach forward", "reach", margin, RoleLeftArm, RoleRightArm)
+		steps = append(steps, reach)
+		if len(r.Grippers) > 0 {
+			closing := Step{Label: "grippers close", Grippers: map[string]string{}}
+			opening := Step{Label: "grippers open", Grippers: map[string]string{}}
+			for role := range r.Grippers {
+				closing.Grippers[role], opening.Grippers[role] = GripClose, GripOpen
+			}
+			steps = append(steps, closing, opening)
+		}
+
+	case "drive":
+		if err := r.need(routine, RoleBase); err != nil {
+			return nil, nil, err
+		}
+		d, a := r.DriveDistanceMm, r.DriveAngleDeg
+		steps = append(steps,
+			Step{Label: fmt.Sprintf("drive forward %.0f mm", d), Base: &BaseMove{BaseStraight, d}},
+			Step{Label: fmt.Sprintf("drive back %.0f mm", d), Base: &BaseMove{BaseStraight, -d}},
+			Step{Label: fmt.Sprintf("turn left %.0f deg", a), Base: &BaseMove{BaseSpin, a}},
+			Step{Label: fmt.Sprintf("turn right %.0f deg", a), Base: &BaseMove{BaseSpin, -a}})
+		if r.Strafe {
+			steps = append(steps,
+				Step{Label: fmt.Sprintf("strafe right %.0f mm", d/2), Base: &BaseMove{BaseStrafe, d / 2}},
+				Step{Label: fmt.Sprintf("strafe left %.0f mm", d/2), Base: &BaseMove{BaseStrafe, -d / 2}})
+		}
+
+	case "full-demo":
+		for _, part := range []string{"range-of-motion", "wave", "look-around", "bow", "reach", "drive"} {
+			var partSkipped []string
+			var err error
+			parts, partSkipped, err = r.body(part, margin)
+			if err != nil {
+				skipped = append(skipped, part)
+				continue
+			}
+			skipped = append(skipped, partSkipped...)
+			steps = append(steps, parts...)
+		}
+		if len(steps) == 0 {
+			return nil, nil, fmt.Errorf("routine full-demo: this machine has nothing a routine can move")
+		}
+		return steps, skipped, nil
+
+	default:
+		names := make([]string, 0, len(Routines()))
+		for _, info := range Routines() {
+			names = append(names, info.Name)
+		}
+		return nil, nil, fmt.Errorf("no routine named %q; the routines are %s", routine, strings.Join(names, ", "))
+	}
+	return append(steps, home), skipped, nil
+}
+
+// Plan returns the steps of a routine for this robot, and the roles or
+// sub-routines it leaves out because the machine lacks them. margin is the
+// fraction of each joint's range kept clear of each limit.
+func Plan(routine string, r Robot, margin float64) ([]Step, []string, error) {
+	if !(margin >= 0 && margin < 0.5) {
+		return nil, nil, fmt.Errorf("margin must be at least 0 and below 0.5, got %v", margin)
+	}
+	if err := r.validate(); err != nil {
+		return nil, nil, err
+	}
+	steps, skipped, err := r.body(routine, margin)
+	if err != nil {
+		return nil, nil, err
+	}
+	return append([]Step{r.homeStep()}, steps...), skipped, nil
+}

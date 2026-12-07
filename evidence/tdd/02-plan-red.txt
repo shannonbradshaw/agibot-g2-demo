@@ -1,0 +1,8 @@
+# github.com/shannonbradshaw/agibot-g2-demo/motiondemo [github.com/shannonbradshaw/agibot-g2-demo/motiondemo.test]
+motiondemo/plan_test.go:9:18: undefined: Robot
+motiondemo/plan_test.go:13:9: undefined: Robot
+motiondemo/plan_test.go:25:47: undefined: Robot
+motiondemo/plan_test.go:25:72: undefined: Step
+motiondemo/plan_test.go:27:19: undefined: Plan
+motiondemo/plan_test.go:34:15: undefined: Step
+motiondemo/plan_test.go:34:23: undefined: Robot
