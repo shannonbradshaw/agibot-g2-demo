@@ -1,0 +1,253 @@
+[
+ {
+  "what": "run",
+  "command": {
+   "command": "run",
+   "routine": "wave"
+  },
+  "sent_utc": "2026-12-07T17:55:50.164+00:00",
+  "answered_utc": "2026-12-07T17:55:50.660+00:00",
+  "seconds": 0.497,
+  "reply": {
+   "margin": 0.05,
+   "skipped": [],
+   "floor_check": "passed",
+   "speed": 0.5,
+   "run_id": "20261207T175550-1",
+   "routine": "wave",
+   "steps": 9.0
+  }
+ },
+ {
+  "what": "status before stop",
+  "command": {
+   "command": "status"
+  },
+  "sent_utc": "2026-12-07T17:55:54.663+00:00",
+  "answered_utc": "2026-12-07T17:55:54.704+00:00",
+  "seconds": 0.041,
+  "reply": {
+   "warnings": [],
+   "margin": 0.05,
+   "skipped": [],
+   "last_error": "",
+   "speed": 0.5,
+   "step_name": "raise the right arm",
+   "state": "running",
+   "progress": 0.1111111111111111,
+   "step": 2.0,
+   "routine": "wave",
+   "notes": [],
+   "elapsed_s": 4.044717155,
+   "floor_check": "passed",
+   "run_id": "20261207T175550-1",
+   "limits_source": {
+    "head": "kinematics",
+    "right_arm": "kinematics",
+    "left_arm": "kinematics",
+    "torso": "kinematics"
+   },
+   "steps": 9.0,
+   "report": []
+  }
+ },
+ {
+  "what": "joints before stop",
+  "read_utc": "2026-12-07T17:55:54.704+00:00",
+  "joints_deg": {
+   "left-arm": [
+    -0.07,
+    -0.01,
+    -0.08,
+    0.0,
+    -0.05,
+    -0.0,
+    -0.03
+   ],
+   "right-arm": [
+    -0.3,
+    -0.01,
+    23.4,
+    -23.67,
+    0.16,
+    -0.02,
+    -0.01
+   ],
+   "torso": [
+    -0.08,
+    0.02,
+    -0.01,
+    -0.01,
+    0.0
+   ],
+   "head": [
+    -0.0,
+    0.01,
+    -0.01
+   ]
+  }
+ },
+ {
+  "what": "stop",
+  "command": {
+   "command": "stop"
+  },
+  "sent_utc": "2026-12-07T17:55:55.110+00:00",
+  "answered_utc": "2026-12-07T17:55:55.313+00:00",
+  "seconds": 0.203,
+  "reply": {
+   "failed": [],
+   "components": [
+    "base",
+    "head",
+    "left-arm",
+    "left-gripper",
+    "right-arm",
+    "right-gripper",
+    "torso"
+   ],
+   "stopped": true
+  }
+ },
+ {
+  "what": "status after stop",
+  "command": {
+   "command": "status"
+  },
+  "sent_utc": "2026-12-07T17:55:55.313+00:00",
+  "answered_utc": "2026-12-07T17:55:55.353+00:00",
+  "seconds": 0.04,
+  "reply": {
+   "margin": 0.05,
+   "warnings": [],
+   "skipped": [],
+   "last_error": "",
+   "speed": 0.5,
+   "report": [],
+   "steps": 9.0,
+   "progress": 0.1111111111111111,
+   "step": 2.0,
+   "routine": "wave",
+   "notes": [],
+   "elapsed_s": 4.488961831,
+   "floor_check": "passed",
+   "run_id": "20261207T175550-1",
+   "state": "stopped",
+   "step_name": "raise the right arm",
+   "limits_source": {
+    "head": "kinematics",
+    "left_arm": "kinematics",
+    "right_arm": "kinematics",
+    "torso": "kinematics"
+   }
+  }
+ },
+ {
+  "what": "joints after stop",
+  "read_utc": "2026-12-07T17:55:55.353+00:00",
+  "joints_deg": {
+   "left-arm": [
+    -0.06,
+    -0.13,
+    -0.08,
+    0.0,
+    -0.07,
+    -0.01,
+    -0.05
+   ],
+   "right-arm": [
+    -0.65,
+    -0.03,
+    26.23,
+    -26.63,
+    0.27,
+    -0.05,
+    -0.06
+   ],
+   "torso": [
+    -0.12,
+    0.04,
+    -0.01,
+    -0.01,
+    -0.01
+   ],
+   "head": [
+    0.0,
+    0.01,
+    -0.0
+   ]
+  }
+ },
+ {
+  "what": "joints after stop",
+  "read_utc": "2026-12-07T17:55:57.695+00:00",
+  "joints_deg": {
+   "left-arm": [
+    -0.07,
+    0.0,
+    -0.08,
+    -0.0,
+    -0.05,
+    0.0,
+    -0.03
+   ],
+   "right-arm": [
+    -0.58,
+    -0.01,
+    26.22,
+    -26.62,
+    0.26,
+    -0.04,
+    -0.06
+   ],
+   "torso": [
+    -0.09,
+    0.02,
+    -0.01,
+    -0.01,
+    -0.0
+   ],
+   "head": [
+    0.0,
+    0.01,
+    -0.01
+   ]
+  }
+ },
+ {
+  "what": "joints after stop",
+  "read_utc": "2026-12-07T17:56:00.054+00:00",
+  "joints_deg": {
+   "left-arm": [
+    -0.07,
+    0.0,
+    -0.08,
+    -0.0,
+    -0.05,
+    0.0,
+    -0.03
+   ],
+   "right-arm": [
+    -0.58,
+    -0.01,
+    26.22,
+    -26.62,
+    0.26,
+    -0.04,
+    -0.06
+   ],
+   "torso": [
+    -0.08,
+    0.02,
+    -0.01,
+    -0.01,
+    -0.0
+   ],
+   "head": [
+    0.0,
+    0.01,
+    -0.01
+   ]
+  }
+ }
+]
