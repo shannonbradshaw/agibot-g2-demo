@@ -17,7 +17,7 @@ The machine needs the G2 components first, for example from the `agibot-g2-isaac
       "type": "registry",
       "name": "agibot-g2-demo",
       "module_id": "shannon:agibot-g2-demo",
-      "version": "0.1.2"
+      "version": "0.1.3"
     }
   ],
   "services": [
@@ -207,7 +207,7 @@ All tests run against fake arms, grippers and a fake base. What they cannot chec
 
 Upload a version (private): `viam module upload --version <x.y.z> --platform linux/amd64 --upload module.tar.gz`.
 
-`scripts/build_limits.py` rebuilds the limits listing from a checkout of agibot-g2-sim. `scripts/live_run.py` is the client that ran the routines on the sandbox and saved the evidence.
+`scripts/build_limits.py` rebuilds the limits listing from a checkout of agibot-g2-sim. `scripts/live_run.py` is the client that ran the routines on the sandbox, and `scripts/live_evidence.sh` the sequence that saved the evidence.
 
 ## License
 

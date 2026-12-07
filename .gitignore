@@ -11,3 +11,4 @@ module.tar.gz
 *.test
 coverage.out
 .DS_Store
+__pycache__/
