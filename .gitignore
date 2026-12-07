@@ -1,0 +1,13 @@
+# secrets: never commit
+.secrets/
+*.env
+.env*
+*credentials*.json
+*.key
+viam-cli-profile*
+# build output
+bin/
+module.tar.gz
+*.test
+coverage.out
+.DS_Store
