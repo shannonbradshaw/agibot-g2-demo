@@ -21,4 +21,4 @@ So a deprecated version is flagged for people and tools that read the registry, 
 
 ## The machine
 
-`g2-sandbox` pins the module to exactly `0.1.7`, which is not deprecated, so nothing about it changes. Checked after the change: the part's config still says `0.1.7`; the newest line in the machine's log was from 18:15:05Z, before the change, 35 seconds after it, with no error among the last 61 lines; and the service answered `status` from the same module process (the run id of the 17:56Z home).
+`g2-sandbox` pins the module to exactly `0.1.7`, which is not deprecated, so nothing about it changes. Checked after the change: the part's config still says `0.1.7`; read 35 seconds after the change, the machine's log had no line newer than 18:15:05Z, which is before the change, and no error among its last 61 lines; and the service answered `status` from the same module process (the run id of the 17:56Z home).
