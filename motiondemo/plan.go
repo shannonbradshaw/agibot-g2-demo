@@ -172,7 +172,7 @@ func (r Robot) need(routine string, roles ...string) error {
 	for _, role := range roles {
 		_, limb := r.Limits[role]
 		if !limb && !r.Grippers[role] && !(role == RoleBase && r.HasBase) {
-			return fmt.Errorf("routine %s needs %s, which this machine does not have", routine, role)
+			return &MissingRoleError{Routine: routine, Role: role}
 		}
 	}
 	return nil
